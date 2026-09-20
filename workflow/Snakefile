@@ -61,6 +61,8 @@ id_map = Path(config["outs"]["id_map"])
 out_dir = vcf_hg38.parent
 # The tools' own reports, kept beside the VCFs (rules/keep.smk).
 qc_dir = out_dir / "qc"
+# HTML QC report bundle; defaults to a "report" dir beside the outputs.
+report_dir = Path(config["outs"].get("report", out_dir / "report"))
 
 # Container image providing APT and SNPolisher for the rules in apt.smk.
 #
@@ -95,6 +97,7 @@ include: "rules/keep.smk"
 include: "rules/psam.smk"
 include: "rules/qc_tables.smk"
 include: "rules/run_record.smk"
+include: "rules/report.smk"
 
 
 # Rules that are too small to be worth a scheduler round-trip: each handles at
@@ -126,6 +129,7 @@ localrules:
     keep_ps_classification,
     keep_otv_recall,
     keep_otv_models,
+    report,
 
 
 rule all:
@@ -147,3 +151,4 @@ rule all:
         rules.write_run_record.output,
         rules.keep_apt_models.output if keep_summaries_and_models else [],
         rules.keep_otv_models.output if otv_recall and keep_summaries_and_models else [],
+        report_dir / "index.html",

@@ -71,4 +71,5 @@ outs:
   vcf_hg38: ".tests/integration/results/test.hg38.vcf.gz"
   psam: ".tests/integration/results/test.psam"
   id_map: ".tests/integration/results/id_map.tsv"
+  report: ".tests/integration/report"
   logs: "logs/genotyping"

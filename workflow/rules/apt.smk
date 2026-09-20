@@ -9,17 +9,17 @@ rule apt:
         # raw list -- Dish QC + call-rate + plate QC have already removed
         # failing samples so they cannot contaminate the batch clustering.
         cel_list=rules.plate_qc.output.cel_list,
-        arg_file=config['refs']['apt']['step2_arg_file']
+        arg_file=config["refs"]["apt"]["step2_arg_file"],
     output:
-        axiom_calls=temp(out_dir/"apt/AxiomGT1.calls.txt"),
-        axiom_summary=temp(out_dir/"apt/AxiomGT1.summary.txt"),
-        axiom_snp_posteriors=temp(out_dir/"apt/AxiomGT1.snp-posteriors.txt"),
-        apt_report=out_dir/"apt/AxiomGT1.report.txt",
-        axiom_dir=temp(directory(out_dir/"apt")),
-        data_dir=temp(directory(out_dir/"apt/AxiomAnalysisSuiteData"))
+        axiom_calls=temp(out_dir / "apt/AxiomGT1.calls.txt"),
+        axiom_summary=temp(out_dir / "apt/AxiomGT1.summary.txt"),
+        axiom_snp_posteriors=temp(out_dir / "apt/AxiomGT1.snp-posteriors.txt"),
+        apt_report=out_dir / "apt/AxiomGT1.report.txt",
+        axiom_dir=temp(directory(out_dir / "apt")),
+        data_dir=temp(directory(out_dir / "apt/AxiomAnalysisSuiteData")),
     log:
-        console=logs/"apt/console.log",
-        axiom=logs/"apt/apt-genotype-axiom.log"
+        console=logs / "apt/console.log",
+        axiom=logs / "apt/apt-genotype-axiom.log",
     container:
         apt_container
     shell:
@@ -49,16 +49,16 @@ rule ps_metrics:
 
     """
     input:
-        axiom_snp_posteriors=out_dir/"apt/AxiomGT1.snp-posteriors.txt",
-        axiom_calls=out_dir/"apt/AxiomGT1.calls.txt",
-        axiom_summary=out_dir/"apt/AxiomGT1.summary.txt",
-        apt_report=out_dir/"apt/AxiomGT1.report.txt",
-        special_snps=config['refs']['apt']['special_snps']
+        axiom_snp_posteriors=out_dir / "apt/AxiomGT1.snp-posteriors.txt",
+        axiom_calls=out_dir / "apt/AxiomGT1.calls.txt",
+        axiom_summary=out_dir / "apt/AxiomGT1.summary.txt",
+        apt_report=out_dir / "apt/AxiomGT1.report.txt",
+        special_snps=config["refs"]["apt"]["special_snps"],
     output:
         metrics=temp(out_dir / "ps_metrics/metrics.txt"),
     log:
-        ps=logs/"ps_metrics/ps_metrics.log",
-        console=logs/"ps_metrics/console.log"
+        ps=logs / "ps_metrics/ps_metrics.log",
+        console=logs / "ps_metrics/console.log",
     container:
         apt_container
     shell:
@@ -139,13 +139,50 @@ rule otv_caller:
         """
 
 
+rule finalize_snp_list:
+    """
+    Builds the probeset list to export. otv-caller cannot off-target-analyse
+    hemizygous (chrY / chrMT) probesets, so it drops them from OTV.keep.ps even
+    though ps-classification recommends them -- which is why no Y/MT calls reach
+    the VCF. Add the recommended hemizygous probesets back to the OTV keep list.
+    """
+    input:
+        otv_keep=out_dir / "otv_caller/OTV.keep.ps",
+        recommended=out_dir / "ps_classification/Recommended.ps",
+        special_snps=config["refs"]["apt"]["special_snps"],
+    output:
+        snp_list=temp(out_dir / "otv_caller/export.snp-list.ps"),
+    run:
+        sp = pd.read_csv(
+            input.special_snps,
+            sep="\t",
+            comment="#",
+            header=None,
+            names=["probeset", "chr"],
+            usecols=[0, 1],
+        )
+        hemi = set(sp.loc[sp["chr"].isin(["Y", "MT"]), "probeset"])
+        recommended = {
+            l.strip()
+            for l in open(input.recommended)
+            if l.strip() and not l.startswith("#")
+        }
+        keep_lines = [l.rstrip("\n") for l in open(input.otv_keep)]
+        keep_set = {l.strip() for l in keep_lines}
+        add = sorted((hemi & recommended) - keep_set)
+        with open(output.snp_list, "w") as fh:
+            fh.write("\n".join(keep_lines).rstrip("\n") + "\n")
+            for pid in add:
+                fh.write(pid + "\n")
+
+
 rule make_vcf:
     """
     Runs apt-format-result to generate a VCF file from the APT outputs using the SNP annotation file.
 
     """
     input:
-        otv_keep=out_dir / "otv_caller/OTV.keep.ps",
+        snp_list=out_dir / "otv_caller/export.snp-list.ps",
         otv_dir=out_dir / "otv_caller/",
         data_dir=out_dir / "apt/AxiomAnalysisSuiteData/",
         apt_dir=out_dir / "apt",
@@ -162,7 +199,7 @@ rule make_vcf:
         data_dir=$(realpath --relative-to {input.otv_dir} {input.data_dir})
         apt-format-result --batch-folder {input.otv_dir} \
             --batch-folder-data-dir $data_dir \
-            --snp-list-file {input.otv_keep} \
+            --snp-list-file {input.snp_list} \
             --annotation-file {input.annotation} \
             --export-vcf-file {output.vcf_file} \
             --log-file {log.apt} \

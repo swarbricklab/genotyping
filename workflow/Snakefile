@@ -36,6 +36,7 @@ if not apt_container:
 
 
 include: "rules/prep.smk"
+include: "rules/qc.smk"
 include: "rules/apt.smk"
 include: "rules/bcftools.smk"
 include: "rules/psam.smk"
@@ -50,6 +51,9 @@ include: "rules/psam.smk"
 localrules:
     map_donors,
     list_cel_files,
+    filter_dqc,
+    filter_call_rate,
+    plate_qc,
     prepare_int_fai,
     prepare_chromosome_maps,
     prepare_chain,

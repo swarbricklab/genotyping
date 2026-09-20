@@ -18,11 +18,11 @@ containers:
   # Image providing APT and SNPolisher. There is no public APT image (it is
   # proprietary), so build it locally before running the test:
   #
-  #   ./prep.sh --configfile config/test.yaml --apt-version 2.10.0
+  #   ./prep.sh --configfile config/test.yaml --apt-version 2.12.0
   #
-  # which builds the manuscript's calling version (2.10.0) and places it at the
-  # path below. See config/template.yaml and containers/apt/README.md.
-  apt: "containers/apt-2.10.0.sif"
+  # and places it at the path below. The Best-Practices QC front-end needs
+  # APT 2.12.0: it provides apt-geno-qc-axiom for Dish QC, which 2.10.x lacks. See config/template.yaml and containers/apt/README.md.
+  apt: "containers/apt-2.12.0.sif"
 
 # References
 refs:
@@ -43,9 +43,25 @@ refs:
   #
   # which reads arg_file below to decide where they go.
   apt:
+    # arg_file anchors the directory the other library files are resolved
+    # against; prep.sh reads it to decide where to download them. Genotyping
+    # itself uses the Step1/Step2 SNP-specific-priors arg files below.
     arg_file: "resources/axiom/Axiom_UKB_WCSG.r5.apt-genotype-axiom.AxiomCN_GT1.apt2.xml"
     ps2snp: "resources/axiom/Axiom_UKB_WCSG.r5.ps2snp_map.ps"
     annotation: "resources/axiom/Axiom_UKB_WCSG.na35.annot.db"
+    special_snps: "resources/axiom/Axiom_UKB_WCSG.r5.specialSNPs"
+    # Best-Practices QC/genotyping arg files (fetched by prep.sh --what resources):
+    dqc_arg_file: "resources/axiom/Axiom_UKB_WCSG.r5.apt-geno-qc.AxiomQC1.xml"
+    step1_arg_file: "resources/axiom/Axiom_UKB_WCSG_SNPSpecificPriors_Step1.r5.apt-genotype-axiom.AxiomGT1.apt2.xml"
+    step2_arg_file: "resources/axiom/Axiom_UKB_WCSG_SNPSpecificPriors_Step2.r5.apt-genotype-axiom.AxiomGT1.apt2.xml"
+
+# Quality control (Axiom Best Practices thresholds)
+qc:
+  dqc_threshold: 0.82            # drop samples with Dish QC below this
+  call_rate_threshold: 97.0      # drop samples with QC call rate (%) below this
+  plate_call_rate_threshold: 98.5  # a plate's mean call rate must be >= this
+  plate_pass_rate_threshold: 95.0  # % of a plate's samples that must pass
+  exclude_failing_plates: false  # advisory by default: flag but keep failing plates
 
 # Outputs
 outs:

@@ -23,6 +23,9 @@ CNA profiling. **To reproduce the published (manuscript) results, use `v1.0.0`.*
   SNP-specific-priors arg file instead of `AxiomCN_GT1`. On the 20 GSE224950
   test lines this calls ~55k more probesets in common with the depositors'
   VCFs than single-pass calling, at 99.46–99.80% concordance with their calls.
+- **Sample sheet:** the id column is `sample_id`, with one row and one id per
+  array. A sheet with a `donor` column stops at load; rename the column and give
+  each CEL file its own id.
 
 ### Added
 

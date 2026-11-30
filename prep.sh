@@ -550,18 +550,18 @@ preflight() {
     elif [[ ! -f "$donors" ]]; then bad "sample sheet missing: $donors"
     else
         ok "sample sheet: $donors"
-        local missing=0 total=0 d cel rest
-        while IFS=, read -r d cel rest || [[ -n "$d" ]]; do
-            [[ -z "$cel" || "$cel" == "cel_files" ]] && continue
-            total=$((total + 1))
-            [[ -s "$cel" ]] || missing=$((missing + 1))
-        done < "$donors"
-        if [[ "$total" -eq 0 ]]; then
-            bad "no cel_files entries found in $donors"
-        elif [[ "$missing" -eq 0 ]]; then
-            ok "all $total CEL file(s) present"
+        local counts total missing
+        if counts="$(python3 "$here/workflow/scripts/array_sheet.py" "$donors")"; then
+            read -r total missing <<< "$counts"
+            if [[ "$total" -eq 0 ]]; then
+                bad "no cel_files entries found in $donors"
+            elif [[ "$missing" -eq 0 ]]; then
+                ok "all $total CEL file(s) present"
+            else
+                bad "$missing of $total CEL file(s) missing -- check paths, or 'prep.sh --what testdata' for the test set"
+            fi
         else
-            bad "$missing of $total CEL file(s) missing -- check paths, or 'prep.sh --what testdata' for the test set"
+            bad "could not validate the CEL files in $donors"
         fi
     fi
     echo

@@ -50,11 +50,13 @@ Keys with a default, which a config file may leave out:
 
 ### Sample sheet
 
-The sample sheet links donors to the `.CEL` file for each donor sample.
-There should be exactly one row per donor -- no duplicates.
+The sample sheet has one row per array, that is one row per `.CEL` file, and gives each array an id.
+The workflow makes no claim about the person an array came from.
+Two arrays of one person, such as a blood array and a tumour array, are two rows with two ids, and each gets its own sample in the VCF files.
+Linking arrays to donors is left to the workflow's consumers.
 
 The sample sheet is a CSV file with the following columns:
-- donor
+- sample_id
 - cel_files
 - array_type
 
@@ -65,25 +67,34 @@ The meanings of each column are as follows:
 
 | Column | Meaning |
 |--------|---------|
-| donor | The donor id to use in the VCF header |
-| cel_files | The path to the .CEL file for each donor, relative to the top of the super project |
+| sample_id | The array's id |
+| cel_files | The path to the array's .CEL file, relative to the top of the super project |
 | array_type | The array type. Only 'UKB' is supported, and the workflow does not read this column |
 
 Here 'UKB' refers to the [UK Biobank Array](https://www.thermofisher.com/order/catalog/product/902502). The [Axiom Precision Medicine Diversity Array](https://www.thermofisher.com/order/catalog/product/951962?SID=srch-srp-951962) (PMDA) is not supported; see [known limitations](../docs/limitations.md).
 
-Every value is read as text, exactly as written, so a donor id keeps its spelling in the VCF files, the `.psam` and `id_map.tsv`: `0123` keeps its leading zero, and `+7`, `1.50` and `1e5` stay as they are.
+A sheet written before the id column was named `sample_id` calls it `donor`, and the workflow reads it as before, with the same outputs.
+A sheet may hold both columns, and then each row must give the same id in both.
+
+Each array's id reaches the outputs as follows:
+- the VCF files name the array's sample by its id as written;
+- the `.psam` gives it as the individual id (`IID`) with each `-` written as `_`, so `A-1` becomes `A_1`;
+- `id_map.tsv` has one line per array with both spellings: the id as written, a tab, then the `.psam` spelling, with no header.
+
+Every value is read as text, exactly as written, so an id keeps its spelling in the VCF files, the `.psam` and `id_map.tsv`: `0123` keeps its leading zero, and `+7`, `1.50` and `1e5` stay as they are.
 
 The workflow checks the sheet when it starts, before any rule runs (a dry run included), and stops with a message naming the values at fault if:
 - the file is not UTF-8 text (save it as CSV UTF-8 from a spreadsheet program);
-- the `donor` or `cel_files` column is missing or appears twice, or a row has more fields than the header;
-- a row has an empty `donor` or `cel_files` value;
-- a donor id or a `.CEL` file name holds whitespace, such as a trailing space, since `bcftools reheader` would end the sample name in the VCF files at the first space or tab (a folder in a `.CEL` path may hold spaces);
-- a donor id is a word that pandas reads as a missing value, such as `NA`, `nan`, `None`, `NULL` or `#N/A`, since later steps read the ids with pandas;
-- two rows give the same donor id or the same `.CEL` path;
+- the sheet has neither a `sample_id` nor a `donor` column, the `cel_files` column is missing, one of these columns appears twice, or a row has more fields than the header;
+- a row has an empty id or `cel_files` value;
+- a sheet with both `sample_id` and `donor` gives a row two different ids;
+- an id or a `.CEL` file name holds whitespace, such as a trailing space, since `bcftools reheader` would end the sample name in the VCF files at the first space or tab (a folder in a `.CEL` path may hold spaces);
+- an id is a word that pandas reads as a missing value, such as `NA`, `nan`, `None`, `NULL` or `#N/A`, since later steps read the ids with pandas;
+- two rows give the same id or the same `.CEL` path;
 - two `.CEL` paths in different folders have the same file name, since APT reports each array by its file name and the two could not be told apart;
-- two donor ids become one id in the `.psam` once hyphens are replaced with underscores, such as `A-B` and `A_B`.
+- two ids become one id in the `.psam` once hyphens are replaced with underscores, such as `A-B` and `A_B`.
 
-Make sure that the path to the sample sheet is specified correctly in the config file.
+The config file gives the path to the sample sheet under `deps.donors`.
 
 ### DVC pipeline
 

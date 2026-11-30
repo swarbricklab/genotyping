@@ -15,12 +15,15 @@ Finally, the genotyping steps in the Swarbrick Lab demuxafy workflow were extrac
 
 ## Overview
 
-SNP microarray data is stored in `.CEL` files, with one `.CEL` file per donor sample, as defined in a sample sheet (`donors.csv`).
-This workflow converts the genotyping information in these `.CEL` files into a VCF file containing high-confidence variant calls for all donor samples.
+SNP microarray data is stored in `.CEL` files, one per array, listed in a sample sheet (`donors.csv`) with one row and one id per array.
+This workflow converts the genotyping information in these `.CEL` files into a VCF file containing high-confidence variant calls, with one sample per array, named by the array's id.
 Actually, two versions of this VCF file are produced: one for the `hg19` assembly (build 37) and another for the `hg38` assembly (build 38). 
 
+The genotype belongs to the array: two arrays of one person, such as a blood array and a tumour array, are two samples, and the workflow makes no claim about which arrays share a donor.
+Linking arrays to donors is left to the workflow's consumers.
+
 The workflow also creates a `.psam` file, ready for use with `plink`.
-The donor IDs in this `.psam` file are reformatted (if necessary) by replacing hyphens with underscores, so `id_map.tsv` is provided for switching back and forth between the original and reformatted donor IDs.
+The array IDs in this `.psam` file are reformatted (if necessary) by replacing hyphens with underscores, so `id_map.tsv` is provided for switching back and forth between the original and reformatted IDs.
 
 The reports the genotyping tools write about the arrays and the probe sets, and the calls, confidences, signal summaries and cluster models behind each genotype, are kept in a `qc/` folder beside the VCFs: see [Tool reports](docs/outputs.md#tool-reports) and [Call evidence](docs/outputs.md#call-evidence).
 

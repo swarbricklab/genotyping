@@ -65,6 +65,18 @@ The meanings of each column are as follows:
 
 Here 'UKB' refers to the [UK Biobank Array](https://www.thermofisher.com/order/catalog/product/902502),while 'PMDA' refers to the [Axiom Precision Medicine Diversity Array](https://www.thermofisher.com/order/catalog/product/951962?SID=srch-srp-951962).
 
+Every value is read as text, exactly as written, so a donor id keeps its spelling in the VCF files, the `.psam` and `id_map.tsv`: `0123` keeps its leading zero, and `+7`, `1.50` and `1e5` stay as they are.
+
+The workflow checks the sheet when it starts, before any rule runs (a dry run included), and stops with a message naming the values at fault if:
+- the file is not UTF-8 text (save it as CSV UTF-8 from a spreadsheet program);
+- the `donor` or `cel_files` column is missing or appears twice, or a row has more fields than the header;
+- a row has an empty `donor` or `cel_files` value;
+- a donor id or a `.CEL` file name holds whitespace, such as a trailing space, since `bcftools reheader` would end the sample name in the VCF files at the first space or tab (a folder in a `.CEL` path may hold spaces);
+- a donor id is a word that pandas reads as a missing value, such as `NA`, `nan`, `None`, `NULL` or `#N/A`, since later steps read the ids with pandas;
+- two rows give the same donor id or the same `.CEL` path;
+- two `.CEL` paths in different folders have the same file name, since APT reports each array by its file name and the two could not be told apart;
+- two donor ids become one id in the `.psam` once hyphens are replaced with underscores, such as `A-B` and `A_B`.
+
 Make sure that the path to the sample sheet is specified correctly in the config file.
 
 ### DVC pipeline

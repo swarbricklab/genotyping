@@ -1,0 +1,17 @@
+##fileformat=VCFv4.2
+##fileDate=20000101
+##source=apt-format-result:2.10.0
+##reference=NCBI37
+##phasing=none
+##INFO=<ID=UNKNOWNPOSITION,Number=0,Type=Flag,Description="Unknown position">
+##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
+##batch-folder=results/otv_caller
+##annotation-file=resources/axiom/annotation.db
+##comment=Made-up records in the layout of apt-format-result's VCF, for unit tests only
+##export-vcf-file=results/make_vcf/combined.b37.vcf
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	ARR-01_A01.CEL	ARR02_A02.CEL	1001_B01.CEL
+1	1000	AX-00000001	T	C	.	.	.	GT	0/0	0/1	0/0
+1	2000	AX-00000002	G	A	.	.	.	GT	0/0	./.	1/1
+2147483648	0	AFFX-SNP-000001	N	N	.	.	UKNOWNPOSITION	GT	./.	./.	./.
+24	3000	AX-00000003	C	T	.	.	.	GT	0/1	0/0	0/0
+2147483648	0	AFFX-SNP-000002	N	N	.	.	UNKNOWNPOSITION	GT	./.	./.	./.

@@ -47,6 +47,10 @@ set-resources:
     threads: 1
     mem: "8GB"
     runtime: 120
+  liftover_rejects:
+    threads: 1
+    mem: "8GB"
+    runtime: 120
   remove_timestamps:
     threads: 1
     mem: "8GB"

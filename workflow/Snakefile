@@ -58,6 +58,8 @@ vcf_hg38 = Path(config["outs"]["vcf_hg38"])
 psam = Path(config["outs"]["psam"])
 id_map = Path(config["outs"]["id_map"])
 out_dir = vcf_hg38.parent
+# The tools' own reports, kept beside the VCFs (rules/qc.smk).
+qc_dir = out_dir / "qc"
 
 # Container image providing APT and SNPolisher for the rules in apt.smk.
 #
@@ -79,12 +81,17 @@ if not apt_container:
 include: "rules/prep.smk"
 include: "rules/apt.smk"
 include: "rules/bcftools.smk"
+include: "rules/qc.smk"
 include: "rules/psam.smk"
 
 
 # Rules that are too small to be worth a scheduler round-trip: each handles at
-# most a few thousand rows, or a file of a few hundred KB. Running them in the
-# Snakemake process avoids a queue wait per rule.
+# most a few thousand rows, or a file of a few hundred KB. The keep_* rules
+# (rules/qc.smk) are larger but still seconds of work: they copy the tools'
+# text files and gzip two tables of up to about 100 MB (6 s of CPU for 85 MB),
+# and keep_unknown_position_records reads apt-format-result's VCF for its
+# marked lines. Running them in the Snakemake process avoids a queue wait per
+# rule.
 # Note that none of these declare a container, so they do not need singularity
 # on the submit host. Every rule that does real work (prepare_hg19 onwards)
 # declares one and stays on the cluster.
@@ -95,6 +102,11 @@ localrules:
     prepare_chromosome_maps,
     prepare_chain,
     make_psam,
+    keep_apt_report,
+    keep_unknown_position_records,
+    keep_ps_metrics,
+    keep_ps_classification,
+    keep_otv_lists,
 
 
 rule all:
@@ -103,3 +115,9 @@ rule all:
         vcf_hg38,
         psam,
         id_map,
+        rules.keep_apt_report.output,
+        rules.keep_unknown_position_records.output,
+        rules.keep_ps_metrics.output,
+        rules.keep_ps_classification.output,
+        rules.keep_otv_lists.output,
+        rules.liftover_rejects.output,

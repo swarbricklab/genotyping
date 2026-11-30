@@ -62,6 +62,44 @@ rule liftover:
         """
 
 
+rule liftover_rejects:
+    """
+    Writes the records of the hg19 VCF that bcftools +liftover cannot lift to hg38, with the plugin's --reject option.
+    """
+    input:
+        # The delivered hg19 VCF holds the records the liftover rule reads, and
+        # its header has no time stamps, so the rejects are the same bytes on
+        # a rerun.
+        vcf_hg19=vcf_hg19,
+        chr_map=rules.prepare_chromosome_maps.output.chr_map,
+        chain=rules.prepare_chain.output.chain,
+        src_fa=rules.prepare_hg19.output.fa,
+        target_fa=rules.prepare_hg38.output.fa,
+        target_fai=rules.prepare_hg38.output.fai,
+    output:
+        reject=qc_dir / "liftover/reject.vcf.gz",
+    log:
+        logs / "liftover_rejects.log",
+    container:
+        "docker://yangyxt/bcftools_liftover:1.18"
+    shell:
+        # The lift runs again here, with the lifted records discarded, because
+        # the liftover rule's hg38 VCF records the plugin's options in its
+        # header: adding --reject there would change that file. --no-version
+        # keeps bcftools from adding its command line, with a time, to the
+        # header of the rejects.
+        """
+        bcftools annotate --no-version --rename-chrs {input.chr_map} {input.vcf_hg19} \
+            | bcftools +liftover --no-version -Ou -o /dev/null -- \
+                --chain {input.chain} \
+                --src-fasta-ref {input.src_fa} \
+                --fasta-ref {input.target_fa} \
+                --reject {output.reject} \
+                --reject-type z \
+                2>{log}
+        """
+
+
 rule remove_timestamps:
     input:
         hg19=rules.format_vcf.output.vcf_hg19,

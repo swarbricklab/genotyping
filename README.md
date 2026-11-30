@@ -22,6 +22,8 @@ Actually, two versions of this VCF file are produced: one for the `hg19` assembl
 The workflow also creates a `.psam` file, ready for use with `plink`.
 The donor IDs in this `.psam` file are reformatted (if necessary) by replacing hyphens with underscores, so `id_map.tsv` is provided for switching back and forth between the original and reformatted donor IDs.
 
+The reports the genotyping tools write about the arrays and the probe sets are kept in a `qc/` folder beside the VCFs: see [Tool reports](docs/outputs.md#tool-reports).
+
 This workflow uses the [Analysis Power Tools](https://www.thermofisher.com/au/en/home/life-science/microarray-analysis/microarray-analysis-partners-programs/affymetrix-developers-network/affymetrix-power-tools.html) (APT) by ThermoFisher Scientific.
 Annotation of the VCF file is based on the NetAffx annotation for the [Axiom UK Biobank array](https://www.thermofisher.com/order/catalog/product/902502) (also by ThermoFisher Scientific), which in turn is based on the `hg19` assembly of the human genome. 
 This workflow formats the VCF file by adding header contigs for `hg19` and naming the chromosomes 1 to 22, X, Y and MT.
@@ -40,6 +42,7 @@ Further reading: [Axiom Genotyping Solution Data Analysis User Guide](https://as
 - [Installation](docs/installation.md) -- installing this workflow as a git submodule
 - [Configuration](config/README.md) -- the config file and the sample sheet
 - [Running the workflow](docs/run.md) -- environment, profiles and the run scripts
+- [Outputs](docs/outputs.md) -- the files the workflow keeps beside the VCFs, and how to read them
 - [Prior art and citations](docs/prior-art.md) -- how to cite the tools this workflow drives, and how it relates to existing Axiom genotyping pipelines
 - [Known limitations](docs/limitations.md) -- chrY/chrMT calls, supported array types, and other caveats
 
@@ -153,4 +156,3 @@ Standalone releases are tagged with a semantic version (e.g. `v1.0.0`) and archi
 ## License
 
 This repository is released under the [MIT License](LICENSE), with the exception of the third-party software noted above.
-

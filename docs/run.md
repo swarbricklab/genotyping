@@ -153,7 +153,7 @@ To run the workflow standalone against the test dataset, from the top of this re
 ./run_test.sh
 ```
 [`run_test.sh`](../run_test.sh) is the same wrapper as `run_mod.sh` but points at `workflow/Snakefile` and [`config/test.yaml`](../config/test.yaml) in place of the submodule paths, and it too passes on any snakemake options — so `./run_test.sh --dry-run` works.
-Outputs land in `.tests/integration/results/`.
+Outputs land in `.tests/integration/results/`, with the [tool reports](outputs.md#tool-reports) under `.tests/integration/results/qc/`.
 
 A full run on Gadi took 57 minutes of wall clock for these four samples, of which roughly half was queue wait.
 `otv_caller` is the longest rule at about 22 minutes, followed by `make_vcf` at 6 and `apt` at 3.

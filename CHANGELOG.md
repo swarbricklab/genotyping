@@ -41,6 +41,8 @@ CNA profiling. **To reproduce the published (manuscript) results, use `v1.0.0`.*
 - `ps_metrics` runs with `--special-snps --do-pHW --use-ssp`, as in Best
   Practices.
 - Test set expanded from 4 to all 20 GSE224950 lines.
+- Kept reports under `<results>/qc/`: the caller's per-array report,
+  SNPolisher's metrics and class lists, and the records the liftover rejects.
 
 ### Fixed
 
@@ -48,6 +50,7 @@ CNA profiling. **To reproduce the published (manuscript) results, use `v1.0.0`.*
   in every output. A sample sheet that could mislabel a genotype column (a CEL
   file listed twice, an id with whitespace, two ids that become one PLINK id)
   stops before any rule runs.
+- The liftover no longer writes `genomes/hg19.fa.fai` beside the outputs.
 
 ## [1.0.0] — 2026-09-23
 

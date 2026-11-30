@@ -12,7 +12,15 @@ from pathlib import Path
 
 import pytest
 
-from keep_files import keep, keep_unknown_position_records
+from keep_files import (
+    HDF5_SIGNATURE,
+    MODIFICATION_TIME,
+    TIME_ZERO,
+    apt_time,
+    keep,
+    keep_hdf5,
+    keep_unknown_position_records,
+)
 
 DATA = Path(__file__).parent / "data"
 
@@ -111,6 +119,121 @@ def test_only_the_header_is_searched_for_the_time_line(tmp_path):
 
     assert keep(src, tmp_path / "kept.txt", drop_apt_time=True) == 1
     assert (tmp_path / "kept.txt").read_text() == REPORT.read_text() + data_line
+
+
+def models(path, guid, when):
+    """Write made-up cluster models with the guid and time lines apt-genotype-axiom writes."""
+    path.write_text(
+        "#%ModelFileFormatVer=1\n"
+        f"#%guid={guid}\n"
+        "#%data-order=meanX\tvarX\tnObsMean\tnObsVar\tmeanY\tvarY\tcovarXY\n"
+        f"#%affymetrix-algorithm-param-apt-time-str={when}\n"
+        "id\tBB\tAB\tAA\tCV\n"
+        "AX-1\t-1.5,0.1,10,20,11,0.04,0\t0.1,0.1,30,40,11,0.04,0\t1.6,0.1,10,20,11,0.04,0\t-0.1,-0.1\n"
+    )
+    return path
+
+
+def test_the_guid_line_is_left_out_when_asked(tmp_path):
+    first = models(tmp_path / "first.txt", "7dd547d6-7c9b-4b3a-126c-ac7eece4c158", "Mon Nov 30 23:50:10 2026")
+    second = models(tmp_path / "second.txt", "131b5bb5-5223-4cdf-1a8d-33d38dbfb018", "Mon Nov 30 23:54:36 2026")
+
+    assert keep(first, tmp_path / "first.txt.gz", drop_apt_time=True, drop_guid=True) == 2
+    keep(second, tmp_path / "second.txt.gz", drop_apt_time=True, drop_guid=True)
+
+    kept = gzip.decompress((tmp_path / "first.txt.gz").read_bytes()).decode().splitlines(True)
+    assert kept == [line for line in first.read_text().splitlines(True) if not line.startswith(("#%guid", "#%aff"))]
+    assert (tmp_path / "first.txt.gz").read_bytes() == (tmp_path / "second.txt.gz").read_bytes()
+
+
+def test_without_the_guid_option_the_guid_line_is_kept(tmp_path):
+    # Negative control: the time line alone is left out, and the two runs'
+    # copies still differ in the guid.
+    first = models(tmp_path / "first.txt", "7dd547d6-7c9b-4b3a-126c-ac7eece4c158", "Mon Nov 30 23:50:10 2026")
+    second = models(tmp_path / "second.txt", "131b5bb5-5223-4cdf-1a8d-33d38dbfb018", "Mon Nov 30 23:50:10 2026")
+
+    assert keep(first, tmp_path / "first.txt.gz", drop_apt_time=True) == 1
+    keep(second, tmp_path / "second.txt.gz", drop_apt_time=True)
+
+    assert b"#%guid=7dd547d6" in gzip.decompress((tmp_path / "first.txt.gz").read_bytes())
+    assert (tmp_path / "first.txt.gz").read_bytes() != (tmp_path / "second.txt.gz").read_bytes()
+
+
+def test_a_binary_file_is_kept_byte_for_byte(tmp_path):
+    # The signal summaries are an HDF5 file, kept as it is: no line of it is
+    # left out, even one that looks like APT's time or guid line.
+    src = tmp_path / "AxiomGT1.summary.a5"
+    src.write_bytes(b"\x89HDF\r\n\x1a\n" + bytes(range(256)) * 64 + b"#%guid=\n#%affymetrix-algorithm-param-apt-time-str=")
+
+    assert keep(src, tmp_path / "qc" / "AxiomGT1.summary.a5") == 0
+    assert (tmp_path / "qc" / "AxiomGT1.summary.a5").read_bytes() == src.read_bytes()
+
+
+def summaries(path, when, mtime):
+    """Write made-up bytes in the layout of APT's HDF5 summaries, with the run's times.
+
+    Two object header messages "modification time" at 8-byte aligned offsets
+    (type 0x0012, size 8, version 1, then the seconds), the run's time text
+    among the strings, and data between them. The same bytes at an offset that
+    is not a multiple of 8 are data, and stay.
+    """
+    message = MODIFICATION_TIME + mtime.to_bytes(4, "little")
+    data = HDF5_SIGNATURE + bytes(1080 - len(HDF5_SIGNATURE)) + message  # at 1080, a multiple of 8
+    data += bytes(range(256)) * 8 + b"\x00\x00\x00" + MODIFICATION_TIME + b"data"  # not at a multiple of 8
+    data += bytes(5) + b"affymetrix-algorithm-param-apt-time-str" + bytes(3) + when.encode()
+    data += bytes(-len(data) % 8) + message  # back on the grid
+    path.write_bytes(data)
+    return path
+
+
+def test_the_hdf5_times_are_set_to_zero_and_two_runs_give_the_same_bytes(tmp_path):
+    first = summaries(tmp_path / "first.a5", "Tue Dec  1 04:26:35 2026", 1796059628)
+    second = summaries(tmp_path / "second.a5", "Tue Dec  1 04:26:33 2026", 1796059613)
+    assert first.read_bytes() != second.read_bytes()
+
+    # A small block size puts matches across block edges.
+    n = keep_hdf5(first, tmp_path / "a" / "AxiomGT1.summary.a5", b"Tue Dec  1 04:26:35 2026", block=100)
+    keep_hdf5(second, tmp_path / "b" / "AxiomGT1.summary.a5", b"Tue Dec  1 04:26:33 2026", block=100)
+
+    kept = (tmp_path / "a" / "AxiomGT1.summary.a5").read_bytes()
+    assert n == (2, 1)
+    assert kept == (tmp_path / "b" / "AxiomGT1.summary.a5").read_bytes()
+    assert len(kept) == len(first.read_bytes())
+    assert kept.count(MODIFICATION_TIME + b"\0\0\0\0") == 2
+    assert TIME_ZERO in kept and b"2026" not in kept
+    # Every other byte is the tool's.
+    differ = [i for i, (x, y) in enumerate(zip(kept, first.read_bytes())) if x != y]
+    assert len(differ) <= 2 * 4 + len(TIME_ZERO)
+
+
+def test_a_time_message_off_the_8_byte_grid_is_left_as_data(tmp_path):
+    # Negative control: the unaligned copy of the message keeps its time.
+    src = summaries(tmp_path / "s.a5", "Tue Dec  1 04:26:35 2026", 1796059628)
+
+    keep_hdf5(src, tmp_path / "kept.a5", b"Tue Dec  1 04:26:35 2026")
+
+    assert MODIFICATION_TIME + b"data" in (tmp_path / "kept.a5").read_bytes()
+
+
+def test_without_the_run_time_the_time_text_stays(tmp_path):
+    # Negative control: a time text other than the run's is not touched.
+    src = summaries(tmp_path / "s.a5", "Tue Dec  1 04:26:35 2026", 1796059628)
+
+    assert keep_hdf5(src, tmp_path / "kept.a5", b"Mon Nov 30 23:50:10 2026") == (2, 0)
+    assert b"Tue Dec  1 04:26:35 2026" in (tmp_path / "kept.a5").read_bytes()
+
+
+def test_a_file_that_is_not_hdf5_is_refused(tmp_path):
+    with pytest.raises(ValueError, match="not an HDF5 file"):
+        keep_hdf5(REPORT, tmp_path / "kept.a5", None)
+    assert not (tmp_path / "kept.a5").exists()
+
+
+def test_the_run_time_is_read_from_a_text_header(tmp_path):
+    src = apt_table(tmp_path / "AxiomGT1.calls.txt", "Tue Dec  1 04:26:35 2026")
+
+    assert apt_time(src) == b"Tue Dec  1 04:26:35 2026"
+    assert apt_time(REPORT) is None
 
 
 def test_a_compressed_source_is_not_compressed_again(tmp_path):

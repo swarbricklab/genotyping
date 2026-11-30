@@ -87,11 +87,12 @@ include: "rules/psam.smk"
 
 # Rules that are too small to be worth a scheduler round-trip: each handles at
 # most a few thousand rows, or a file of a few hundred KB. The keep_* rules
-# (rules/qc.smk) are larger but still seconds of work: they copy the tools'
-# text files and gzip two tables of up to about 100 MB (6 s of CPU for 85 MB),
-# and keep_unknown_position_records reads apt-format-result's VCF for its
-# marked lines. Running them in the Snakemake process avoids a queue wait per
-# rule.
+# listed here (rules/qc.smk) are larger but still seconds of work: they copy
+# the tools' text files and gzip two tables of up to about 100 MB (6 s of CPU
+# for 85 MB), and keep_unknown_position_records reads apt-format-result's VCF
+# for its marked lines. Running them in the Snakemake process avoids a queue
+# wait per rule. The rules that keep the call matrices, and the table built
+# from them, read several GB on a cohort and run on the cluster.
 # Note that none of these declare a container, so they do not need singularity
 # on the submit host. Every rule that does real work (prepare_hg19 onwards)
 # declares one and stays on the cluster.
@@ -121,3 +122,8 @@ rule all:
         rules.keep_ps_classification.output,
         rules.keep_otv_lists.output,
         rules.liftover_rejects.output,
+        rules.keep_apt_calls.output,
+        rules.keep_otv_calls.output,
+        rules.collect_array_calls.output,
+        rules.keep_apt_models.output if keep_summaries_and_models else [],
+        rules.keep_otv_models.output if keep_summaries_and_models else [],

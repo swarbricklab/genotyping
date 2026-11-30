@@ -51,4 +51,15 @@ properties:
       id_map: {type: string}
       logs: {type: string}
     required: [vcf_hg19, vcf_hg38, psam, id_map, logs]
+  qc:
+    type: object
+    description: What the workflow keeps under qc/ beside the VCFs.
+    properties:
+      keep_summaries_and_models:
+        type: boolean
+        default: true
+        description: >-
+          Keep the signal summaries and cluster models of the calling step and
+          of the OTV step (true, the default), or only their calls and
+          confidences (false).
 required: [deps, containers, refs, outs]

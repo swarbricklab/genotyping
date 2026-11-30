@@ -1,6 +1,6 @@
 rule map_donors:
     """
-    Creates a mapping file that maps CEL file names to donor names, extracted from the given sample sheet.
+    Creates a mapping file that maps each CEL file name to its array's id in the sample sheet.
 
     """
     input:

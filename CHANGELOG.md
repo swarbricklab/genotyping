@@ -42,6 +42,13 @@ CNA profiling. **To reproduce the published (manuscript) results, use `v1.0.0`.*
   Practices.
 - Test set expanded from 4 to all 20 GSE224950 lines.
 
+### Fixed
+
+- Sample and array ids are read as text, so an id with a leading zero keeps it
+  in every output. A sample sheet that could mislabel a genotype column (a CEL
+  file listed twice, an id with whitespace, two ids that become one PLINK id)
+  stops before any rule runs.
+
 ## [1.0.0] — 2026-09-23
 
 First public release; the version used for the published results. Calls with

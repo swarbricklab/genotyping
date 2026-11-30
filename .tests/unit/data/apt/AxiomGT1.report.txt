@@ -1,0 +1,6 @@
+#%guid=00000000-0000-0000-0000-000000000000
+#%comment=Made-up values in the layout of apt-genotype-axiom's report, for unit tests only
+cel_files	computed_gender	call_rate	total_call_rate	het_rate	total_het_rate	hom_rate	total_hom_rate	cn-probe-chrXY-ratio_gender_meanX	cn-probe-chrXY-ratio_gender_meanY	cn-probe-chrXY-ratio_gender_ratio	cn-probe-chrXY-ratio_gender
+ARR-01_A01.CEL	female	99.512	99.488	17.204	17.198	82.308	82.290	1.012	0.101	0.100	female
+ARR02_A02.CEL	male	99.104	99.087	16.881	16.874	82.223	82.213	0.531	0.987	1.859	male
+1001_B01.CEL	unknown	97.330	97.301	18.002	17.990	79.328	79.311	0.774	0.402	0.519	unknown

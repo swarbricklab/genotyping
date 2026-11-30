@@ -1,0 +1,5 @@
+array_id_1	array_id_2	n_sites	n_discordant	share_discordant	relation	relation_raw	n_called_1	n_called_2	plate_id_1	plate_id_2
+A01	A02	1000	10	0.01	duplicate	duplicate	990	995	P1	P1
+A01	A10	1000	500	0.5	unrelated	NA	990	1000	P1	P2
+A02	B07	0				NA	995	960	P1	P1
+B07	B10	800	400	0.5	unrelated	unrelated	960	980	P2	P1

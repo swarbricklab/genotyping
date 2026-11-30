@@ -42,6 +42,12 @@ Those are only needed to run [`config/test.yaml`](test.yaml), not your own datas
 
 `containers.apt` has no default: if you leave it unset the workflow stops immediately with an error asking you to set it. There is no public APT image to fall back to, so build one (see [`containers/apt/README.md`](../containers/apt/README.md)) and point `containers.apt` at it.
 
+Keys with a default, which a config file may leave out:
+
+| Key | Default | Meaning |
+|-----|---------|---------|
+| `qc.keep_summaries_and_models` | `true` | Keep the signal summaries and cluster models of the calling step and of the OTV step under `qc/` (see [Call evidence](../docs/outputs.md#call-evidence)). With `false`, only their calls and confidences are kept |
+
 ### Sample sheet
 
 The sample sheet links donors to the `.CEL` file for each donor sample.

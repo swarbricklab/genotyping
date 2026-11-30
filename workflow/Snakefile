@@ -1,3 +1,5 @@
+import importlib.util
+import sys
 from pathlib import Path
 import pandas as pd
 import numpy as np
@@ -9,6 +11,47 @@ min_version("7.32.0")
 # Fail fast with a clear message if the config is missing/misnamed keys, rather
 # than deep inside a rule. Schema in workflow/schemas/config.schema.yaml.
 validate(config, "schemas/config.schema.yaml")
+
+# workflow.current_basedir is the folder of the file being parsed, so the
+# scripts folder is read here, before any rule file is included.
+scripts_dir = Path(workflow.current_basedir) / "scripts"
+
+
+def load_script(name):
+    """Load workflow/scripts/<name>.py as a module and return it.
+
+    The file is loaded from its path: Snakemake puts the folders of the
+    Snakefile and the rule files on the module search path, not the scripts
+    folder, and this adds none. It writes no __pycache__ folder: consumers
+    list workflow/ as a DVC dependency, and a file written there by a run
+    would change that dependency's hash. A job that Snakemake runs in a new
+    process, as it does for a run: block and for a rule sent to the cluster,
+    parses this file again, so a module loaded here or in a rule file is
+    there for it too.
+    """
+    # Not an f-string: Snakemake 7.32 on Python 3.12 puts spaces inside one.
+    path = (scripts_dir / name).with_suffix(".py")
+    spec = importlib.util.spec_from_file_location(name, path)
+    loaded = importlib.util.module_from_spec(spec)
+    write_bytecode = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
+        spec.loader.exec_module(loaded)
+    finally:
+        sys.dont_write_bytecode = write_bytecode
+    return loaded
+
+
+# Read and check the sample sheet here, as the config is checked, so a sheet
+# that does not name each array one way stops the run before any rule, a dry
+# run included. The rules that write the CEL list and the sample map read it
+# again through the same module.
+array_sheet = load_script("array_sheet")
+
+try:
+    array_sheet.read_sheet(config["deps"]["donors"])
+except array_sheet.SheetError as error:
+    raise WorkflowError(str(error))
 
 # Global paths
 logs = Path(config["outs"]["logs"])

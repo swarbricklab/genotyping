@@ -22,7 +22,7 @@ Actually, two versions of this VCF file are produced: one for the `hg19` assembl
 The workflow also creates a `.psam` file, ready for use with `plink`.
 The donor IDs in this `.psam` file are reformatted (if necessary) by replacing hyphens with underscores, so `id_map.tsv` is provided for switching back and forth between the original and reformatted donor IDs.
 
-The reports the genotyping tools write about the arrays and the probe sets are kept in a `qc/` folder beside the VCFs: see [Tool reports](docs/outputs.md#tool-reports).
+The reports the genotyping tools write about the arrays and the probe sets, and the calls, confidences, signal summaries and cluster models behind each genotype, are kept in a `qc/` folder beside the VCFs: see [Tool reports](docs/outputs.md#tool-reports) and [Call evidence](docs/outputs.md#call-evidence).
 
 This workflow uses the [Analysis Power Tools](https://www.thermofisher.com/au/en/home/life-science/microarray-analysis/microarray-analysis-partners-programs/affymetrix-developers-network/affymetrix-power-tools.html) (APT) by ThermoFisher Scientific.
 Annotation of the VCF file is based on the NetAffx annotation for the [Axiom UK Biobank array](https://www.thermofisher.com/order/catalog/product/902502) (also by ThermoFisher Scientific), which in turn is based on the `hg19` assembly of the human genome. 

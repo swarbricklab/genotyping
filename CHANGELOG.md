@@ -43,6 +43,9 @@ CNA profiling. **To reproduce the published (manuscript) results, use `v1.0.0`.*
 - Test set expanded from 4 to all 20 GSE224950 lines.
 - Kept reports under `<results>/qc/`: the caller's per-array report,
   SNPolisher's metrics and class lists, and the records the liftover rejects.
+- The callers' calls and confidences under `qc/`, a table of each array's call
+  counts (`qc/array_calls.genotyping.tsv.gz`), and the optional key
+  `qc.keep_summaries_and_models` (default true).
 
 ### Fixed
 

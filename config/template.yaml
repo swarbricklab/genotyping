@@ -82,3 +82,9 @@ qc:
   # false to keep such samples, flagged in the summary of that step.
   exclude_failing_dqc: true
   exclude_failing_call_rate: true
+  # What the workflow keeps under qc/ beside the VCFs (see the README, "Tool
+  # reports" and "Call evidence"). The calls and confidences of the calling
+  # step and of the OTV step are always kept. Their signal summaries and
+  # cluster models are the larger part of the call evidence; set this to
+  # false if no reader needs them.
+  keep_summaries_and_models: true

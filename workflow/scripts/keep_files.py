@@ -1,4 +1,4 @@
-"""Keep the small files APT and SNPolisher write, under the workflow's qc/ folder.
+"""Keep the files APT and SNPolisher write, under the workflow's qc/ folder.
 
 The tools write into folders that the workflow marks temporary, and Snakemake
 deletes such a folder once the last rule that reads it has run. The rules that
@@ -8,8 +8,8 @@ folder is still there when they copy from it.
 A kept file keeps the tool's own name and format. A name that ends in .gz is
 written with gzip, with no file name and a time of 0 in the gzip header, so a
 rerun on the same input writes the same bytes. For the same reason the copies
-of the three files that hold APT's time line leave that line out; otherwise a
-kept file holds the tool's bytes.
+leave out what records when a tool ran: APT's time line in a text file and the
+guid line of the cluster models; otherwise a kept file holds the tool's bytes.
 
 Standard library only, so the rules, which load it in the Snakemake process
 (load_script in the Snakefile), and the unit tests can use it.
@@ -38,9 +38,14 @@ FILE_DATE = b"##fileDate="
 # "#%affymetrix-algorithm-param-apt-time-str=Mon Nov 30 23:50:10 2026". APT's
 # report (AxiomGT1.report.txt) and SNPolisher's metrics.txt and
 # Ps.performance.txt each hold one, and it is the only line in which two runs
-# on the same CELs differ.
+# on the same CELs differ. So do the call, confidence and model matrices of
+# apt-genotype-axiom and otv-caller.
 APT_TIME = b"#%affymetrix-algorithm-param-apt-time-str="
 
+# The header line of apt-genotype-axiom's cluster models
+# (AxiomGT1.snp-posteriors.txt) that holds an id the tool draws afresh on each
+# run, such as "#%guid=7dd547d6-7c9b-4b3a-126c-ac7eece4c158".
+APT_GUID = b"#%guid="
 
 def _write_atomically(dst, write):
     """Call write(raw) on a new file beside dst, then rename it to dst.
@@ -64,26 +69,32 @@ def _write_atomically(dst, write):
     os.replace(part, dst)
 
 
-def keep(src, dst, drop_apt_time=False):
+def keep(src, dst, drop_apt_time=False, drop_guid=False):
     """Copy the file src to dst, compressing it with gzip if dst ends in .gz.
 
     With drop_apt_time, APT's header line that holds the time the tool ran is
-    left out, and every other line is copied as it is. Returns the number of
+    left out, and with drop_guid the line that holds the run's guid; every
+    other line is copied as it is. The file is read and written a block at a
+    time, so a matrix of several GB takes little memory. Returns the number of
     lines left out.
     """
     if Path(src).suffix == ".gz":
         raise ValueError(f"{src} is compressed already; keep it under its own name")
+    dropped = tuple(
+        key for key, drop in ((APT_TIME, drop_apt_time), (APT_GUID, drop_guid)) if drop
+    )
     n_dropped = 0
 
     def write(out):
         nonlocal n_dropped
         with open(src, "rb") as source:
-            if drop_apt_time:
+            if dropped:
                 # APT's header lines come first, each starting with "#". Copy
-                # them less the time line, up to and including the first line
-                # that is not one; the rest is copied as it is below.
+                # them less the lines named above, up to and including the
+                # first line that is not one; the rest is copied as it is
+                # below.
                 for line in source:
-                    if line.startswith(APT_TIME):
+                    if line.startswith(dropped):
                         n_dropped += 1
                     else:
                         out.write(line)

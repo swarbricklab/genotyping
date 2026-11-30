@@ -1,0 +1,15 @@
+#%affymetrix-algorithm-param-apt-command-line=apt-genotype-axiom --cel-files cel_list.txt --out-dir apt
+#%affymetrix-algorithm-param-apt-program-name=apt-genotype-axiom
+#%affymetrix-algorithm-param-apt-time-str=Mon Nov 30 23:50:10 2026
+#%affymetrix-algorithm-param-apt-version=2.10.0
+#%comment=Made-up calls in the layout of apt-genotype-axiom's call matrix, for unit tests only
+#%call-code-1=NoCall:-1:2
+#%call-code-2=AA:0:2
+#%call-code-3=AB:1:2
+#%call-code-4=BB:2:2
+probeset_id	array_a9.CEL	array_B2.CEL	array_a10.CEL
+AFFX-KIT-01	0	1	2
+AX-9	0	1	-1
+AX-10	2	2	1
+AX-11	1	0	0
+AX-12	-1	1	2

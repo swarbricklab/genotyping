@@ -12,7 +12,10 @@ from pathlib import Path
 
 import pytest
 
-from keep_files import keep, keep_unknown_position_records
+from keep_files import (
+    keep,
+    keep_unknown_position_records,
+)
 
 DATA = Path(__file__).parent / "data"
 
@@ -111,6 +114,44 @@ def test_only_the_header_is_searched_for_the_time_line(tmp_path):
 
     assert keep(src, tmp_path / "kept.txt", drop_apt_time=True) == 1
     assert (tmp_path / "kept.txt").read_text() == REPORT.read_text() + data_line
+
+
+def models(path, guid, when):
+    """Write made-up cluster models with the guid and time lines apt-genotype-axiom writes."""
+    path.write_text(
+        "#%ModelFileFormatVer=1\n"
+        f"#%guid={guid}\n"
+        "#%data-order=meanX\tvarX\tnObsMean\tnObsVar\tmeanY\tvarY\tcovarXY\n"
+        f"#%affymetrix-algorithm-param-apt-time-str={when}\n"
+        "id\tBB\tAB\tAA\tCV\n"
+        "AX-1\t-1.5,0.1,10,20,11,0.04,0\t0.1,0.1,30,40,11,0.04,0\t1.6,0.1,10,20,11,0.04,0\t-0.1,-0.1\n"
+    )
+    return path
+
+
+def test_the_guid_line_is_left_out_when_asked(tmp_path):
+    first = models(tmp_path / "first.txt", "7dd547d6-7c9b-4b3a-126c-ac7eece4c158", "Mon Nov 30 23:50:10 2026")
+    second = models(tmp_path / "second.txt", "131b5bb5-5223-4cdf-1a8d-33d38dbfb018", "Mon Nov 30 23:54:36 2026")
+
+    assert keep(first, tmp_path / "first.txt.gz", drop_apt_time=True, drop_guid=True) == 2
+    keep(second, tmp_path / "second.txt.gz", drop_apt_time=True, drop_guid=True)
+
+    kept = gzip.decompress((tmp_path / "first.txt.gz").read_bytes()).decode().splitlines(True)
+    assert kept == [line for line in first.read_text().splitlines(True) if not line.startswith(("#%guid", "#%aff"))]
+    assert (tmp_path / "first.txt.gz").read_bytes() == (tmp_path / "second.txt.gz").read_bytes()
+
+
+def test_without_the_guid_option_the_guid_line_is_kept(tmp_path):
+    # Negative control: the time line alone is left out, and the two runs'
+    # copies still differ in the guid.
+    first = models(tmp_path / "first.txt", "7dd547d6-7c9b-4b3a-126c-ac7eece4c158", "Mon Nov 30 23:50:10 2026")
+    second = models(tmp_path / "second.txt", "131b5bb5-5223-4cdf-1a8d-33d38dbfb018", "Mon Nov 30 23:50:10 2026")
+
+    assert keep(first, tmp_path / "first.txt.gz", drop_apt_time=True) == 1
+    keep(second, tmp_path / "second.txt.gz", drop_apt_time=True)
+
+    assert b"#%guid=7dd547d6" in gzip.decompress((tmp_path / "first.txt.gz").read_bytes())
+    assert (tmp_path / "first.txt.gz").read_bytes() != (tmp_path / "second.txt.gz").read_bytes()
 
 
 def test_a_compressed_source_is_not_compressed_again(tmp_path):

@@ -29,6 +29,7 @@ jobs:
             pandas
             numpy
             jsonschema
+            pytest
           condarc: |
             channels:
               - conda-forge
@@ -49,3 +50,8 @@ jobs:
       - name: snakemake lint (informational)
         continue-on-error: true
         run: snakemake --lint --snakefile workflow/Snakefile --configfile config/test.yaml
+
+      # Tests of workflow/scripts/ on small made-up files in .tests/unit/data/,
+      # since APT itself cannot run here.
+      - name: Unit tests
+        run: pytest .tests/unit

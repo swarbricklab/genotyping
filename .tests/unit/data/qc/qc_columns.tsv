@@ -1,0 +1,15 @@
+table	column	key_position	type	unit	numerator	denominator	blind_to	written_by	definition	values
+array_pairs.example	array_id_1	1	id	array pair				example_rule	The first array of the pair, in byte order.	
+array_pairs.example	array_id_2	2	id	array pair				example_rule	The second array of the pair, in byte order.	
+array_pairs.example	n_sites		int	array pair				example_rule	Sites called in both arrays.	
+array_pairs.example	n_discordant		int	array pair				example_rule	Sites where the two arrays have different genotypes.	
+array_pairs.example	share_discordant		float	array pair	n_discordant	n_sites		example_rule	Share of the sites called in both arrays where the genotypes differ.	
+array_pairs.example	relation		category	array pair				example_rule	The relation the share of discordant sites gives.	duplicate|related|unrelated
+array_pairs.example	relation_raw		category	array pair				example_rule	The relation as the tool wrote it.	
+array_pairs.example	n_called_1		int	array				example_rule	Sites called in the first array.	
+array_pairs.example	n_called_2		int	array				example_rule	Sites called in the second array.	
+array_pairs.example	plate_id_1		id	array				example_rule	The plate of the first array.	
+array_pairs.example	plate_id_2		id	array				example_rule	The plate of the second array.	
+sites.example	chrom	1	id	site				example_rule	The chromosome.	
+sites.example	pos	2	int	site				example_rule	The 1-based position.	
+sites.example	n_arrays		int	site				example_rule	Arrays with a call at the site.	

@@ -1,4 +1,4 @@
-donor,cel_files,array_type
+sample_id,cel_files,array_type
 166,.tests/integration/data/GSM7036154_166.CEL,UKB
 180N,.tests/integration/data/GSM7036155_180N.CEL,UKB
 IST3323,.tests/integration/data/GSM7036159_IST3323.CEL,UKB

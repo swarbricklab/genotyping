@@ -22,7 +22,7 @@ Actually, two versions of this VCF file are produced: one for the `hg19` assembl
 The workflow also creates a `.psam` file, ready for use with `plink`.
 The donor IDs in this `.psam` file are reformatted (if necessary) by replacing hyphens with underscores, so `id_map.tsv` is provided for switching back and forth between the original and reformatted donor IDs.
 
-The reports the genotyping tools write about the arrays and the probe sets are kept in a `qc/` folder beside the VCFs: see [Tool reports](#tool-reports).
+The reports the genotyping tools write about the arrays and the probe sets, and the calls, confidences, signal summaries and cluster models behind each genotype, are kept in a `qc/` folder beside the VCFs: see [Tool reports](#tool-reports) and [Call evidence](#call-evidence).
 
 This workflow uses the [Analysis Power Tools](https://www.thermofisher.com/au/en/home/life-science/microarray-analysis/microarray-analysis-partners-programs/affymetrix-developers-network/affymetrix-power-tools.html) (APT) by ThermoFisher Scientific.
 Annotation of the VCF file is based on the NetAffx annotation for the [Axiom UK Biobank array](https://www.thermofisher.com/order/catalog/product/902502) (also by ThermoFisher Scientific), which in turn is based on the `hg19` assembly of the human genome. 
@@ -60,6 +60,60 @@ The probe set lists stay plain text (a `probeset_id` header, then one id per lin
 
 The APT report and the two metric tables begin with APT's `#%` header lines.
 The workflow leaves out the one that holds the time the tool ran, `#%affymetrix-algorithm-param-apt-time-str`, as it leaves the time stamps out of the VCFs: it is the only line in which two runs on the same CELs differ.
+
+## Call evidence
+
+The workflow also keeps the matrices behind each call: the calls, their confidences, the signal summaries and the cluster models.
+Two steps write them, and each step's files go in their own folder under `qc/`, under the tool's own names:
+
+- the calling step, `apt-genotype-axiom`, calls every probe set on every array (`qc/apt/`);
+- the OTV step, `otv-caller` from SNPolisher, calls the probe sets of `Recommended.ps` again from the calling step's results and keeps those it does not remove (`qc/otv_caller/`).
+
+`apt-format-result` writes the VCFs' genotypes from the calling step's results: `otv-caller` does not write its calls back to them (its `--update-blob` is off), and the workflow passes on only its keep list.
+So the confidence of a genotype in the VCFs is the calling step's, and the OTV step's matrices are a second view of the same probe sets.
+`qc/array_calls.genotyping.tsv.gz` lists every call the OTV step gives otherwise (below).
+
+In the calls, confidences and signal summaries, each row is a probe set (one row per allele in the summaries), with its id in the first column, and each column is an array, headed by its CEL file name in the order of the header row.
+The cluster models and the BIC have one row per probe set and no column per array.
+The sample sheet links a CEL file name (the file name of `cel_files`) to the array's id (`donor`), which names its column in the VCFs.
+Each text matrix begins with the tool's `#%` header lines and is gzipped.
+The matrices are large: on 360 arrays the calling step's confidences are 2.4 GB of text and the OTV step's signal summaries 6.0 GB, and gzip takes the first to a tenth of that and the second to a half.
+
+| File | Step | Rows | What a value is |
+|---|---|---|---|
+| `qc/apt/AxiomGT1.calls.txt.gz` | calling | every probe set of the library | The call, as a code: `0` AA, `1` AB, `2` BB, `-1` no call (the header's `#%call-code-` lines) |
+| `qc/apt/AxiomGT1.confidences.txt.gz` | calling | as the calls | The confidence of the call, from 0 to 1: smaller is more confident. Every call has 0.15 or less (APT's threshold, `brlmmp-MS` in the header), and a no call has a value too |
+| `qc/apt/AxiomGT1.snp-posteriors.txt.gz` | calling | one per probe set; the X, Y and MT probe sets have a row `<probeset_id>:1` with the model for one copy, and the Y and MT ones only that row | The cluster model of each genotype (`BB`, `AB`, `AA`) and `CV`, each as the numbers of the `#%data-order` line |
+| `qc/apt/AxiomGT1.summary.a5` | calling | two per probe set, `<probeset_id>-A` and `<probeset_id>-B` | The signal of each allele. APT's HDF5 format, kept as it is |
+| `qc/otv_caller/OTV.calls.txt.gz` | OTV | the probe sets of `OTV.keep.ps`, in the calling step's order | The call, as a code: `0` AA, `1` AB, `2` BB, `-1` no call, `-2` the off-target variant cluster |
+| `qc/otv_caller/OTV.confidences.txt.gz` | OTV | as its calls | The confidence of its call, smaller more confident, written without trailing zeros (`0` for `0.00000`) |
+| `qc/otv_caller/OTV.snp-posteriors.txt.gz` | OTV | as its calls | The cluster models it fitted: `BB`, `AB`, `AA`, `CV` and `OTV` |
+| `qc/otv_caller/OTV.summary.txt.gz` | OTV | two per probe set, `<probeset_id>-A` and `<probeset_id>-B` | The signal of each allele, as text |
+| `qc/otv_caller/OTV.BIC.txt.gz` | OTV | one per probe set, with no array columns | `Best_prior` and `BIC`, otv-caller's choice of cluster model |
+
+What records when a tool ran is left out of each copy, so a rerun on the same CELs writes the same bytes: APT's time line in each text matrix, the `#%guid=` line of `AxiomGT1.snp-posteriors.txt` (a new id on every run), and, in `AxiomGT1.summary.a5`, the HDF5 objects' modification times and the run's time text, which are set to time 0.
+`AxiomGT1.summary.a5` is not gzipped: on 360 arrays gzip makes it 11 per cent smaller at any level, and an HDF5 reader opens it in place.
+The calling step's binary call file for Axiom Analysis Suite (`All_genotypes_by_snps.CHP.bin`, 6.4 GB on 360 arrays), from which `apt-format-result` reads the calls, is not kept: `AxiomGT1.calls.txt.gz` holds the same calls.
+
+The calls and confidences are always kept. The signal summaries and cluster models of both steps, the larger part, can be left out with `qc.keep_summaries_and_models: false` (see the [config template](config/template.yaml)).
+
+### Calls the OTV step gives otherwise
+
+`qc/array_calls.genotyping.tsv.gz` has one row for each call that the two steps' call matrices give differently, a no call at either step included.
+A call the OTV step gives alike, and a probe set it does not keep, has no row.
+It says which genotypes of the VCFs the OTV step would have called otherwise, and so where a confidence read from the OTV step's matrix describes another call than the VCFs'.
+Where the two steps agree on every call, the table has its header and no row.
+It is keyed by `array_id` (the sheet's id) and `probeset_id`, in that order, with the rows in byte order of the key, and `workflow/schemas/qc_columns.tsv` defines its columns:
+
+| Column | Holds |
+|---|---|
+| `array_id` | The array's id in the sample sheet |
+| `probeset_id` | The probe set |
+| `apt_call_raw` | The calling step's call, in its codes: the call in the VCFs |
+| `otv_call_raw` | The OTV step's call, in its codes |
+
+For example, a row `ARRAY-1	AX-100	1	-2` says that the VCFs give array `ARRAY-1` the heterozygous call of the calling step at `AX-100`, and that the OTV step put the array in the off-target variant cluster there.
+The OTV step also gives most of the calls it leaves alike another confidence, since it fits its clusters again. The table does not list those: the confidence of a genotype in the VCFs is read from `qc/apt/AxiomGT1.confidences.txt.gz`, and the OTV step's own from `qc/otv_caller/OTV.confidences.txt.gz`.
 
 ## Installation and use
 

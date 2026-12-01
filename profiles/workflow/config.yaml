@@ -22,8 +22,8 @@ retries: 0
 # thread option, and each keeps about one CPU busy. apt, ps_metrics and
 # ps_classification ask for two CPUs, which leaves the tool a whole CPU beside
 # the job's own work, and for 8 GB, the memory two CPUs carry at no extra
-# charge. Each tool's own peak (the "Max memory usage" line of its log) is the
-# same at 4, 121 and 360 arrays. The numbers below are from 360 arrays on
+# charge. Across runs of 4, 121 and 360 arrays, APT reported peaks of 1.3 to
+# 1.7 GB. The figures below are from 360 arrays on
 # queue normal unless they say otherwise.
 set-resources:
   prepare_hg19:

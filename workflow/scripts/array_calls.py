@@ -141,7 +141,7 @@ def changed_calls(apt_calls, otv_calls, sample_map):
                 "or not in its order"
             )
         # Most rows are the same text in both files.
-        if same_order and otv_row == apt_row:
+        if same_order and otv_row == apt_row and apt_row.count("\t") + 1 == width:
             continue
         apt_codes = apt_row.split("\t")
         otv_codes = otv_row.split("\t")

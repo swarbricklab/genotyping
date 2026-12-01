@@ -231,3 +231,10 @@ def test_a_row_of_the_wrong_width_stops(tmp_path):
 
     with pytest.raises(MatrixError, match="AX-9: 3 calls in .* and 2 in"):
         changed_calls(APT_CALLS, otv, read_sample_map(SAMPLE_MAP))
+
+
+def test_equal_truncated_rows_stop(tmp_path):
+    header, rows = matrix(OTV_CALLS)
+    calls = write_matrix(tmp_path / "calls.txt", header, [rows[0][:-1]])
+    with pytest.raises(MatrixError, match="2 calls in .*for 3 CEL files"):
+        changed_calls(calls, calls, read_sample_map(SAMPLE_MAP))

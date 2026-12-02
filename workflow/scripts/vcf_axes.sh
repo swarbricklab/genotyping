@@ -3,7 +3,7 @@
 # CHROM, POS, REF and ALT, and view -H. Decode the VCF once.
 set -euo pipefail
 vcf=$(realpath "$1")
-out=$(realpath -m "$2")
+out=$(cd "$(dirname "$2")" && pwd)/$(basename "$2")
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 cd "$work"

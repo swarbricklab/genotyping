@@ -1,0 +1,91 @@
+# Identify the caller inputs and the ordered axes of the delivered evidence.
+record_tools = load_script("run_record")
+apt_library = record_tools.library_files
+record_bcf_image = workflow.get_rule("format_vcf").container_img
+
+
+def record_sources(w):
+    sources = {
+        "sample_sheet": config["deps"]["donors"],
+        # The argument file of the calling step, whose calls the VCFs hold.
+        "apt_arguments": config["refs"]["apt"]["step2_arg_file"],
+        "ps2snp": config["refs"]["apt"]["ps2snp"],
+        "annotation": config["refs"]["apt"]["annotation"],
+        "hg19_fasta_gz": config["refs"]["genomes"]["hg19"],
+        "lift_chain_gz": config["refs"]["genomes"]["chain"],
+    }
+    sources.update(apt_library(sources["apt_arguments"]))
+    # The list of X, Y, MT and pseudoautosomal probe sets that ps-metrics reads.
+    sources["special_snps"] = config["refs"]["apt"]["special_snps"]
+    # The argument files of the two QC steps before the calling step, Dish QC
+    # and the Step 1 call rate, each with the library files it selects.
+    for stage, key in [("dqc", "dqc_arg_file"), ("step1", "step1_arg_file")]:
+        xml = config["refs"]["apt"][key]
+        sources[stage + "_arguments"] = xml
+        sources.update(
+            {stage + "_" + name: path for name, path in apt_library(xml).items()}
+        )
+    for chrom, path in zip(GRCH38_CHR_ORDER, rules.prepare_hg38.input.src):
+        sources["hg38_chromosome_" + chrom] = path
+    return sources
+
+
+record_arrays = array_sheet.read_sheet(config["deps"]["donors"])
+record_logs = {
+    "apt-geno-qc-axiom": rules.dqc.log.qc,
+    "apt-genotype-axiom-step1": rules.call_rate_qc.log.axiom,
+    "apt-genotype-axiom": rules.apt.log.axiom,
+    "ps-metrics": rules.ps_metrics.log.ps,
+    "ps-classification": rules.ps_classification.log.ps,
+    "otv-caller": rules.otv_caller.log.otv,
+    "apt-format-result": rules.make_vcf.log.apt,
+}
+
+
+rule fingerprint_vcf:
+    input:
+        vcf=lambda w: {"hg19": vcf_hg19, "hg38": vcf_hg38}[w.build],
+        script=scripts_dir / "vcf_axes.sh",
+    output:
+        temp(qc_dir / "axes/{build}.txt"),
+    log:
+        logs / "qc/axes_{build}.log",
+    wildcard_constraints:
+        build="hg19|hg38",
+    container:
+        record_bcf_image
+    shell:
+        "bash {input.script:q} {input.vcf:q} {output:q} 2>{log:q}"
+
+
+rule write_run_record:
+    input:
+        source_files=lambda w: list(record_sources(w).values()),
+        cels=[a.cel_path for a in record_arrays],
+        tool_logs=list(record_logs.values()),
+        vcf_axes=expand(qc_dir / "axes/{build}.txt", build=["hg19", "hg38"]),
+        matrices=list(rules.keep_apt_calls.output)
+        + list(rules.keep_otv_calls.output)
+        + (
+            list(rules.keep_apt_models.output) + list(rules.keep_otv_models.output)
+            if keep_summaries_and_models
+            else []
+        ),
+        qc_tables=[rules.collect_array_calls.output.table],
+        psam=psam,
+        id_map=id_map,
+        image=[apt_container] if "://" not in apt_container else [],
+    output:
+        qc_dir / "run.json",
+    params:
+        input_names=lambda w: list(record_sources(w)),
+        array_ids=[a.array_id for a in record_arrays],
+        executables=list(record_logs),
+        git_commit=record_tools.revision(scripts_dir.parent.parent),
+        apt_image=apt_container,
+        keep_models=keep_summaries_and_models,
+        bcf_image=record_bcf_image,
+        lift_image=workflow.get_rule("liftover").container_img,
+        sam_image=workflow.get_rule("prepare_hg19").container_img,
+    script:
+        "../scripts/run_record.py"

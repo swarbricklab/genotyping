@@ -5,6 +5,9 @@ rule apt:
 
     """
     input:
+        image=apt_image_file,
+        cels=[array.cel_path for array in record_arrays],
+        library=lambda w: list(apt_library(config["refs"]["apt"]["arg_file"]).values()),
         cel_list=out_dir / "cel_list.txt",
         arg_file=config["refs"]["apt"]["arg_file"],
     output:
@@ -44,6 +47,7 @@ rule ps_metrics:
 
     """
     input:
+        image=apt_image_file,
         axiom_snp_posteriors=out_dir / "apt/AxiomGT1.snp-posteriors.txt",
         axiom_calls=out_dir / "apt/AxiomGT1.calls.txt",
     output:
@@ -71,6 +75,7 @@ rule ps_classification:
 
     """
     input:
+        image=apt_image_file,
         metrics=out_dir / "ps_metrics/metrics.txt",
         ps2snp_file=config["refs"]["apt"]["ps2snp"],
     output:
@@ -111,6 +116,7 @@ rule otv_caller:
     """
     input:
         rules.apt.output,
+        image=apt_image_file,
         recommended=out_dir / "ps_classification/Recommended.ps",
         axiom_dir=out_dir / "apt/",
         class_dir=out_dir / "ps_classification/",
@@ -139,6 +145,7 @@ rule make_vcf:
 
     """
     input:
+        image=apt_image_file,
         otv_keep=out_dir / "otv_caller/OTV.keep.ps",
         otv_dir=out_dir / "otv_caller/",
         data_dir=out_dir / "apt/AxiomAnalysisSuiteData/",

@@ -45,11 +45,39 @@ rule fingerprint_vcf:
         "bash {input.script:q} {input.vcf:q} {output:q} 2>{log:q}"
 
 
+rule samtools_version:
+    output:
+        temp(qc_dir / "versions/samtools.txt"),
+    container:
+        workflow.get_rule("prepare_hg19").container_img
+    shell:
+        "samtools --version-only >{output:q}"
+
+
+rule liftover_version:
+    output:
+        temp(qc_dir / "versions/liftover.txt"),
+    container:
+        workflow.get_rule("liftover").container_img
+    shell:
+        # The pinned plugin prints its own release in its help banner.
+        # Some builds return 1 after printing help.
+        r"""
+        help=$(bcftools +liftover -h 2>&1) || test $? -eq 1
+        release=$(printf '%s\n' "$help" | sed -n 's/^About:.*(version \([^ )]*\).*/\1/p')
+        test -n "$release"
+        bcftools --version-only >{output:q}
+        printf '%s\n' "$release" >>{output:q}
+        """
+
+
 rule write_run_record:
     input:
         source_files=lambda w: list(record_sources(w).values()),
         cels=[a.cel_path for a in record_arrays],
         tool_logs=list(record_logs.values()),
+        sam_version=rules.samtools_version.output[0],
+        lift_version=rules.liftover_version.output[0],
         vcf_axes=expand(qc_dir / "axes/{build}.txt", build=["hg19", "hg38"]),
         matrices=list(rules.keep_apt_calls.output)
         + list(rules.keep_otv_calls.output)

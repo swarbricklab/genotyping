@@ -144,8 +144,10 @@ def collect(job):
     if len(versions) != 1:
         raise ValueError("The VCFs were fingerprinted with different bcftools versions")
     tools["bcftools"] = {"version": versions.pop(), "container": params.bcf_image}
-    tools["bcftools_liftover"] = {"container": params.lift_image}
-    tools["samtools"] = {"container": params.sam_image}
+    lift_bcf, plugin = Path(inp.lift_version).read_text().splitlines()
+    tools["bcftools_liftover"] = {"container": params.lift_image, "version": plugin,
+                                "bcftools_version": lift_bcf}
+    tools["samtools"] = {"container": params.sam_image, "version": Path(inp.sam_version).read_text().strip()}
     for path in inp.matrices:
         path = Path(path)
         key = path.parent.name + "/" + path.name

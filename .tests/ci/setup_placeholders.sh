@@ -13,3 +13,23 @@ for c in 1 10 11 12 13 14 15 16 17 18 19 2 20 21 22 3 4 5 6 7 8 9 MT X Y; do
   touch "resources/genomes/GRCh38/Homo_sapiens.GRCh38.dna.chromosome.${c}.fa.gz"
 done
 echo "placeholders touched"
+
+# Inputs whose identities are recorded in run.json. Never replace a real file.
+xml=resources/axiom/Axiom_UKB_WCSG.r5.apt-genotype-axiom.AxiomCN_GT1.apt2.xml
+if [[ ! -s "$xml" ]]; then
+    echo '<Parameters><Parameter name="cdf-file" currentValue="ci.cdf"/></Parameters>' > "$xml"
+    touch resources/axiom/ci.cdf
+fi
+mkdir -p containers
+[[ -e containers/apt-2.10.0.sif ]] || touch containers/apt-2.10.0.sif
+python - <<'PLACEHOLDERS'
+import csv
+from pathlib import Path
+
+with open("config/donors.csv", newline="") as source:
+    for row in csv.DictReader(source):
+        p = Path(row["cel_files"])
+        if not p.exists():
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.touch()
+PLACEHOLDERS

@@ -83,6 +83,7 @@ include: "rules/apt.smk"
 include: "rules/bcftools.smk"
 include: "rules/qc.smk"
 include: "rules/psam.smk"
+include: "rules/run_record.smk"
 
 
 # Rules that are too small to be worth a scheduler round-trip: each handles at
@@ -125,5 +126,6 @@ rule all:
         rules.keep_apt_calls.output,
         rules.keep_otv_calls.output,
         rules.collect_array_calls.output,
+        rules.write_run_record.output,
         rules.keep_apt_models.output if keep_summaries_and_models else [],
         rules.keep_otv_models.output if keep_summaries_and_models else [],

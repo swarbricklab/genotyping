@@ -61,6 +61,12 @@ The probe set lists stay plain text (a `probeset_id` header, then one id per lin
 The APT report and the two metric tables begin with APT's `#%` header lines.
 The workflow leaves out the one that holds the time the tool ran, `#%affymetrix-algorithm-param-apt-time-str`, as it leaves the time stamps out of the VCFs: it is the only line in which two runs on the same CELs differ.
 
+## Run record
+
+`qc/run.json` identifies the CELs, kit library, references, calling cohort and tool versions used for genotyping. Each VCF has separate digests for its sample columns, ordered sites and full records. Each retained call matrix names its row and column axes. The two steps have their own calls and confidences. The calling step supplies the genotypes in the VCF.
+
+The run ID is a digest of the module and units version, inputs, tools and parameters. Compare the recorded workflow commit and product digests as well when combining runs. For a source archive without Git metadata the commit is unavailable.
+
 ## Call evidence
 
 The workflow also keeps the matrices behind each call: the calls, their confidences, the signal summaries and the cluster models.

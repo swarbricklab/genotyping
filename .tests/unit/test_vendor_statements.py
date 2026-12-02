@@ -50,7 +50,9 @@ def test_source_statements(tmp_path):
     assert rows[1][-6:-1] == ("reverse", "G", "A", "A", "G")
     with sqlite3.connect(annotation) as db:
         db.execute(
-            "INSERT INTO Annotations SELECT * FROM Annotations WHERE ProbeSet_ID='one'"
+            "INSERT INTO Annotations VALUES ('one', 1, 17, '+', 'reverse', 'A', 'G', 'G', 'A')"
         )
     with pytest.raises(ValueError, match="repeated"):
         list(annotate(map(allele, ["two"]), annotation))
+    with pytest.raises(ValueError, match="repeated"):
+        list(annotate([allele("one")], annotation))

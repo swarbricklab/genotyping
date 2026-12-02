@@ -25,10 +25,13 @@ def statements(path):
         previous = None
         for raw in db.execute(sql):
             row = tuple("" if value is None else str(value) for value in raw)
-            if not row[0] or row[0] == previous:
+            if not row[0] or (previous and row[0] == previous[0]):
                 raise ValueError("Missing or repeated vendor probe ID")
-            previous = row[0]
-            yield row
+            if previous is not None:
+                yield previous
+            previous = row
+        if previous is not None:
+            yield previous
 
 
 def annotate(rows, annotation):

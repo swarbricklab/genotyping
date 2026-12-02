@@ -85,6 +85,7 @@ include: "rules/apt.smk"
 include: "rules/bcftools.smk"
 include: "rules/keep.smk"
 include: "rules/psam.smk"
+include: "rules/qc_tables.smk"
 include: "rules/run_record.smk"
 
 

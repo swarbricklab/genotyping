@@ -117,3 +117,11 @@ It is keyed by `array_id` (the sheet's id) and `probeset_id`, in that order, wit
 
 For example, a row `ARRAY-1	AX-100	1	-2` says that the VCFs give array `ARRAY-1` the heterozygous call of the calling step at `AX-100`, and that the OTV step put the array in the off-target variant cluster there.
 The OTV step also gives most of the calls it leaves alike another confidence, since it fits its clusters again. The table does not list those: the confidence of a genotype in the VCFs is read from `qc/apt/AxiomGT1.confidences.txt.gz`, and the OTV step's own from `qc/otv_caller/OTV.confidences.txt.gz`.
+
+## Array and probe QC tables
+
+Each submitted CEL has one row in `qc/arrays.genotyping.tsv`, including an array that a QC gate removed before the calling step; such an array has no APT report values and no genotype counts. Join its `array_id` to a VCF sample and its `plink_iid` to the PSAM. The table records APT's final-call report separately from the genotype counts computed over the exported hg38 records. The chrX heterozygosity denominator counts fully called diploid genotypes.
+
+Each named unit of the selected array CDF has one row in `qc/probesets.genotyping.tsv.gz`, including units absent from the native calls. The collector log counts the CDF's separately indexed, unnamed QC units. The table records the classification, recommendation, OTV decisions, export to hg19 and outcome of liftover for each probe. The delivered genotypes come from the calling batch. OTV supplies the keep list for export.
+
+Join a probe's outcome first on `probeset_id`. Each lifted ALT has its own row in `qc/probeset_alleles.genotyping.tsv.gz`, keyed by `probeset_id` and the one-based `alt_index`. The hg19 allele list and `hg19_allele_index` trace that ALT back to the source allele, including an original reference allele at index zero. A rejected probe has no allele row. The three tables are recorded in `qc/run.json`.

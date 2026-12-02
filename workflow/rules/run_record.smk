@@ -99,7 +99,12 @@ rule write_run_record:
             if keep_summaries_and_models
             else []
         ),
-        qc_tables=[rules.collect_array_calls.output.table],
+        qc_tables=[
+            rules.collect_array_calls.output.table,
+            rules.collect_arrays.output.table,
+            rules.collect_probesets.output.table,
+            rules.collect_probe_alleles.output.table,
+        ],
         psam=psam,
         id_map=id_map,
         image=[apt_container] if "://" not in apt_container else [],

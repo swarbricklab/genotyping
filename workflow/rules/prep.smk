@@ -8,22 +8,18 @@ rule map_donors:
     output:
         mapping=temp(out_dir / "sample_map.txt"),
     run:
-        # Read the CSV file into a DataFrame
-        samples_df = pd.read_csv(input.samplesheet)
-        # Extract just the filename (without path) from 'cel_files' column
-        samples_df["cel_file_name"] = samples_df["cel_files"].apply(
-            lambda x: Path(x).name
-        )
-        # Create a new DataFrame with only 'cel_file_name' and 'sample' columns for the mapping
-        samples_df[["cel_file_name", "donor"]].to_csv(
-            output.mapping, sep="\t", header=False, index=False
+        # One line per array: the CEL file name, a tab, the array id. The
+        # sheet is read as text, so an id such as 0123 keeps its leading zero,
+        # and read_sheet stops if two rows share a file name or an id.
+        array_sheet.write_sample_map(
+            array_sheet.read_sheet(input.samplesheet), output.mapping
         )
 
 
-# Generate list of all unique CEL files in the sample sheet
+# Generate the list of the CEL files in the sample sheet
 rule list_cel_files:
     """
-    Creates a list of all unique CEL files by reading the sample sheet and removing duplicates.
+    Creates the list of CEL files for APT, one per row of the sample sheet.
 
     """
     input:
@@ -33,9 +29,11 @@ rule list_cel_files:
     log:
         logs / "cel_list.log",
     run:
-        df = pd.read_csv(input.samplesheet, dtype=str)
-        cel_list = df["cel_files"].dropna().drop_duplicates()
-        cel_list.to_frame().to_csv(output.cel_list, index=False)
+        # read_sheet stops if a path is repeated, so APT is given each CEL
+        # once, and the same arrays the sample map names.
+        array_sheet.write_cel_list(
+            array_sheet.read_sheet(input.samplesheet), output.cel_list
+        )
 
 
 rule prepare_hg19:

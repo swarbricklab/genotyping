@@ -15,28 +15,51 @@ retries: 0
 # Only rules that run on the cluster are listed here. The rules named in the
 # 'localrules' directive in workflow/Snakefile run in the Snakemake process and
 # do not take a resource allocation.
+#
+# On NCI a job is charged, for the walltime it uses, for the larger of its CPUs
+# and its memory request divided by 4 GB, so a CPU the tool leaves idle is
+# paid for. The APT 2.10.x tools of the five rules from apt to make_vcf have no
+# thread option, and each keeps about one CPU busy. apt, ps_metrics and
+# ps_classification ask for two CPUs, which leaves the tool a whole CPU beside
+# the job's own work, and for 8 GB, the memory two CPUs carry at no extra
+# charge. Across runs of 4, 121 and 360 arrays, APT reported peaks of 1.3 to
+# 1.7 GB. The figures below are from 360 arrays on
+# queue normal unless they say otherwise.
 set-resources:
   prepare_hg19:
     threads: 1
     mem: "4GB"
     runtime: 30
   apt:
-    threads: 10
-    mem: "32GB"
+    # 35 min 30 s of CPU in 36 min 21 s of wall on 10 CPUs.
+    # Run side by side, 36 min 18 s on 10 CPUs and 32 GB and 36 min 5 s on 2
+    # CPUs and 8 GB. Peak 1.7 GB: APT cuts its
+    # probe-set chunk as arrays are added.
+    threads: 2
+    mem: "8GB"
     runtime: 120
   make_vcf:
+    # 9 min 52 s of CPU in 10 min 4 s of wall; peak 0.8 GB.
+    # Measured cheaper: 4 GB took 11 min 25 s, so 12 GB stays.
     mem: "12GB"
     runtime: 120
   otv_caller:
+    # 1 h 57 min of CPU in 1 h 38 min of wall; peak 0.25 GB.
+    # Measured cheaper: 2 CPUs and 8 GB took 1 h 37 min here,
+    # but on the four test arrays 36 to 45 min in four runs against 21 min on
+    # 20 CPUs at the same hour, so 20 stay.
     threads: 20
     mem: "4GB"
     runtime: 720
   ps_metrics:
-    threads: 10
+    # 3 min 10 s of CPU in 3 min 17 s of wall on 10 CPUs.
+    # Peak 0.95 GB.
+    threads: 2
     mem: "8GB"
     runtime: 25
   ps_classification:
-    threads: 10
+    # 16 s of CPU in 21 s of wall on 10 CPUs. Peak 1.1 GB.
+    threads: 2
     mem: "8GB"
     runtime: 30
   format_vcf:

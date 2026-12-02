@@ -6,7 +6,10 @@ rule make_psam:
     """
     input:
         sample_map=out_dir / "sample_map.txt",
-        apt_report=out_dir / "apt/AxiomGT1.report.txt",
+        # The kept copy. APT's own sits in its temporary folder, which this
+        # rule does not list, so it would be there only if this rule ran
+        # before make_vcf ended.
+        apt_report=rules.keep_apt_report.output.report,
     output:
         psam=psam,
         id_map=id_map,

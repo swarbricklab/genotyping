@@ -41,6 +41,7 @@ rule collect_probe_alleles:
     input:
         hg19=vcf_hg19,
         hg38=vcf_hg38,
+        annotation=config["refs"]["apt"]["annotation"],
     output:
         table=qc_dir / "probeset_alleles.genotyping.tsv.gz",
     log:

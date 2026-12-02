@@ -1,6 +1,4 @@
 # Identify the caller inputs and the ordered axes of the delivered evidence.
-record_tools = load_script("run_record")
-apt_library = record_tools.library_files
 record_bcf_image = workflow.get_rule("format_vcf").container_img
 
 
@@ -30,7 +28,6 @@ def record_sources(w):
     return sources
 
 
-record_arrays = array_sheet.read_sheet(config["deps"]["donors"])
 record_logs = {
     "apt-geno-qc-axiom": rules.dqc.log.qc,
     "apt-genotype-axiom-step1": rules.call_rate_qc.log.axiom,
@@ -107,7 +104,7 @@ rule write_run_record:
         ],
         psam=psam,
         id_map=id_map,
-        image=[apt_container] if "://" not in apt_container else [],
+        image=apt_image_file,
     output:
         qc_dir / "run.json",
     params:

@@ -71,6 +71,11 @@ rule dqc:
     are dropped by filter_dqc.
     """
     input:
+        image=apt_image_file,
+        cels=[array.cel_path for array in record_arrays],
+        library=lambda w: list(
+            apt_library(config["refs"]["apt"]["dqc_arg_file"]).values()
+        ),
         cel_list=out_dir / "cel_list.txt",
         dqc_arg=config["refs"]["apt"]["dqc_arg_file"],
     output:
@@ -128,6 +133,11 @@ rule call_rate_qc:
     per-sample QC call rate. --table-output false: only the report is needed.
     """
     input:
+        image=apt_image_file,
+        cels=[array.cel_path for array in record_arrays],
+        library=lambda w: list(
+            apt_library(config["refs"]["apt"]["step1_arg_file"]).values()
+        ),
         cel_list=rules.filter_dqc.output.cel_list,
         step1_arg=config["refs"]["apt"]["step1_arg_file"],
     output:

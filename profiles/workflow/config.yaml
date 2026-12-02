@@ -55,3 +55,30 @@ set-resources:
     threads: 1
     mem: "8GB"
     runtime: 60
+  # The rules that keep the call evidence (rules/qc.smk) read and gzip one
+  # matrix at a time, a block at a time, on one CPU. Measured on the matrices
+  # of 360 arrays (gzip level 6): the calling step's calls and confidences in
+  # 82 s, the OTV step's in 47 s, its summaries, models and BIC in 408 s, and
+  # the calling step's models in 12 s, then a copy of its 2.5 GB of summaries.
+  # The table of the calls the two steps give differently had 3.4 million rows
+  # and was written in 17 s. Memory stays below the 4 GB a CPU brings.
+  keep_apt_calls:
+    threads: 1
+    mem: "4GB"
+    runtime: 60
+  keep_apt_models:
+    threads: 1
+    mem: "4GB"
+    runtime: 60
+  keep_otv_calls:
+    threads: 1
+    mem: "4GB"
+    runtime: 60
+  keep_otv_models:
+    threads: 1
+    mem: "4GB"
+    runtime: 120
+  collect_array_calls:
+    threads: 1
+    mem: "4GB"
+    runtime: 60

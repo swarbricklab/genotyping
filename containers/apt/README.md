@@ -187,10 +187,6 @@ or by hand:
 singularity build apt-2.12.0.sif docker-archive://apt-2.12.0.tar
 ```
 
-Note that Snakemake does **not** check that a local path exists when it builds
-the DAG, so a wrong path survives `--dry-run` and only fails when the first APT
-rule runs. Running `prep.sh` first avoids that class of surprise.
-
 `containers.apt` has no default: if it is unset or empty, the workflow stops
 immediately with an error telling you to set it. There is no public APT image
 to fall back to — APT cannot be redistributed — so build one (above) and point

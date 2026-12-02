@@ -48,7 +48,7 @@ def load_script(name):
 array_sheet = load_script("array_sheet")
 
 try:
-    array_sheet.read_sheet(config["deps"]["donors"])
+    record_arrays = array_sheet.read_sheet(config["deps"]["donors"])
 except array_sheet.SheetError as error:
     raise WorkflowError(str(error))
 
@@ -77,6 +77,11 @@ if not apt_container:
         "containers/apt/README.md) and set containers.apt to a registry you "
         "control or a local Singularity image."
     )
+
+
+record_tools = load_script("run_record")
+apt_library = record_tools.library_files
+apt_image_file = [apt_container] if "://" not in apt_container else []
 
 
 include: "rules/prep.smk"

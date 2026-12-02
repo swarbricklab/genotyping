@@ -60,3 +60,11 @@ probeset_alleles.genotyping	hg19_allele_index		int	allele				collect_probe_allel
 probeset_alleles.genotyping	lift_flip		bool	allele				collect_probe_alleles	The liftover plugin emitted the FLIP flag.	
 probeset_alleles.genotyping	lift_swap		int	allele				collect_probe_alleles	Value of the liftover plugin SWAP tag. Minus one identifies a new reference.	
 probeset_alleles.genotyping	lift_status		category	allele				collect_probe_alleles	Liftover outcome of this allele.	lifted
+probeset_alleles.genotyping	vendor_annotation		id	allele				collect_probe_alleles	Basename of the annotation database supplied to the exporter. Its digest is in the run record.	
+probeset_alleles.genotyping	vendor_strand_raw		category	allele				collect_probe_alleles	Strand in the vendor annotation.	
+probeset_alleles.genotyping	vendor_strand_vs_dbsnp_raw		category	allele				collect_probe_alleles	Vendor strand relative to dbSNP.	
+probeset_alleles.genotyping	vendor_allele_a_raw		category	allele				collect_probe_alleles	Vendor allele A.	
+probeset_alleles.genotyping	vendor_allele_b_raw		category	allele				collect_probe_alleles	Vendor allele B.	
+probeset_alleles.genotyping	vendor_ref_raw		category	allele				collect_probe_alleles	Reference allele stated in the source annotation.	
+probeset_alleles.genotyping	vendor_alt_raw		category	allele				collect_probe_alleles	Alternate allele stated in the source annotation.	
+probeset_alleles.genotyping	vendor_hg19_pair_status		category	allele				collect_probe_alleles	Ordered annotation and exported hg19 REF/ALT compared at the same autosomal position for a forward-strand biallelic SNV. Other contexts are unsupported. A discrepancy describes the statements only.	agrees|contradicts|unsupported|missing_statement

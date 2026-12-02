@@ -46,6 +46,8 @@ CNA profiling. **To reproduce the published (manuscript) results, use `v1.0.0`.*
 - The callers' calls and confidences under `qc/`, a table of each array's call
   counts (`qc/array_calls.genotyping.tsv.gz`), and the optional key
   `qc.keep_summaries_and_models` (default true).
+- `qc/run.json`: the run's inputs, tool versions, settings and fingerprints of
+  its outputs.
 
 ### Fixed
 

@@ -53,6 +53,8 @@ CNA profiling. **To reproduce the published (manuscript) results, use `v1.0.0`.*
   its outputs.
 - Three tables under `qc/`, each checked against a column dictionary: one row
   per array, per probe set and per delivered allele.
+- The vendor's allele statements in the allele table, and the optional key
+  `refs.apt.discrepancies`.
 
 ### Fixed
 

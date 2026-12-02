@@ -102,11 +102,21 @@ def allele_rows(hg19, hg38):
             )
 
 
-def collect(hg19, hg38, output):
+def collect(hg19, hg38, annotation, output):
+    import sys
+
+    sys.dont_write_bytecode = True
+    from vendor_statements import COLUMNS, annotate
+
     with output_tsv(output) as out:
-        out.writerow(ALLELE_COLUMNS)
-        out.writerows(allele_rows(hg19, hg38))
+        out.writerow((*ALLELE_COLUMNS, *COLUMNS))
+        out.writerows(annotate(allele_rows(hg19, hg38), annotation))
 
 
 if __name__ == "__main__":
-    collect(snakemake.input.hg19, snakemake.input.hg38, snakemake.output.table)
+    collect(
+        snakemake.input.hg19,
+        snakemake.input.hg38,
+        snakemake.input.annotation,
+        snakemake.output.table,
+    )

@@ -88,7 +88,7 @@ The matrices are large: on 360 arrays the calling step's confidences are 2.4 GB 
 | File | Step | Rows | What a value is |
 |---|---|---|---|
 | `qc/apt/AxiomGT1.calls.txt.gz` | calling | every probe set of the library | The call, as a code: `0` AA, `1` AB, `2` BB, `-1` no call (the header's `#%call-code-` lines) |
-| `qc/apt/AxiomGT1.confidences.txt.gz` | calling | as the calls | The confidence of the call, from 0 to 1: smaller is more confident. Every call has 0.15 or less (APT's threshold, `brlmmp-MS` in the header), and a no call has a value too |
+| `qc/apt/AxiomGT1.confidences.txt.gz` | calling | as the calls | The confidence of the call, from 0 to 1: smaller is more confident. The selected library sets the cutoff (`brlmmp-MS` in the APT header). The tested UKB configuration uses 0.15. A no call also has a confidence value |
 | `qc/apt/AxiomGT1.snp-posteriors.txt.gz` | calling | one per probe set; the X, Y and MT probe sets have a row `<probeset_id>:1` with the model for one copy, and the Y and MT ones only that row | The cluster model of each genotype (`BB`, `AB`, `AA`) and `CV`, each as the numbers of the `#%data-order` line |
 | `qc/apt/AxiomGT1.summary.a5` | calling | two per probe set, `<probeset_id>-A` and `<probeset_id>-B` | The signal of each allele. APT's HDF5 format, kept as it is |
 | `qc/otv_caller/OTV.calls.txt.gz` | OTV | the probe sets of `OTV.keep.ps`, in the calling step's order | The call, as a code: `0` AA, `1` AB, `2` BB, `-1` no call, `-2` the off-target variant cluster |
@@ -240,3 +240,11 @@ Standalone releases are tagged with a semantic version (e.g. `v1.0.0`) and archi
 
 This repository is released under the [MIT License](LICENSE), with the exception of the third-party software noted above.
 
+
+### Array and probe QC tables
+
+Each submitted CEL has one row in `qc/arrays.genotyping.tsv`. Join its `array_id` to a VCF sample and its `plink_iid` to the PSAM. The table records APT's final-call report separately from the genotype counts computed over the exported hg38 records. The chrX heterozygosity denominator counts fully called diploid genotypes.
+
+Each named unit of the selected array CDF has one row in `qc/probesets.genotyping.tsv.gz`, including units absent from the native calls. The collector log counts the CDF's separately indexed, unnamed QC units. The table records the classification, recommendation, OTV decisions, export to hg19 and outcome of liftover for each probe. The delivered genotypes come from the calling batch. OTV supplies the keep list for export.
+
+Join a probe's outcome first on `probeset_id`. Each lifted ALT has its own row in `qc/probeset_alleles.genotyping.tsv.gz`, keyed by `probeset_id` and the one-based `alt_index`. The hg19 allele list and `hg19_allele_index` trace that ALT back to the source allele, including an original reference allele at index zero. A rejected probe has no allele row. The three tables are recorded in `qc/run.json`.

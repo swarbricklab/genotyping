@@ -60,6 +60,7 @@ properties:
     type: object
     description: What the workflow keeps under qc/ beside the VCFs.
     properties:
+      legacy_otv_export: {type: boolean, default: false}
       keep_summaries_and_models:
         type: boolean
         default: true

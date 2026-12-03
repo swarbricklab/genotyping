@@ -136,8 +136,16 @@ rule make_vcf:
     """
     input:
         image=apt_image_file,
-        otv_keep=out_dir / "otv_caller/OTV.keep.ps",
-        otv_dir=out_dir / "otv_caller/",
+        probe_list=(
+            rules.otv_caller.output.keep
+            if legacy_otv
+            else rules.ps_classification.output.recommended
+        ),
+        batch=(
+            rules.otv_caller.output.otv_dir
+            if legacy_otv
+            else rules.apt.output.axiom_dir
+        ),
         data_dir=out_dir / "apt/AxiomAnalysisSuiteData/",
         apt_dir=out_dir / "apt",
         annotation=config["refs"]["apt"]["annotation"],
@@ -150,10 +158,10 @@ rule make_vcf:
         apt_container
     shell:
         """
-        data_dir=$(realpath --relative-to {input.otv_dir} {input.data_dir})
-        apt-format-result --batch-folder {input.otv_dir} \
+        data_dir=$(realpath --relative-to {input.batch:q} {input.data_dir})
+        apt-format-result --batch-folder {input.batch:q} \
             --batch-folder-data-dir $data_dir \
-            --snp-list-file {input.otv_keep} \
+            --snp-list-file {input.probe_list:q} \
             --annotation-file {input.annotation} \
             --export-vcf-file {output.vcf_file} \
             --log-file {log.apt} \

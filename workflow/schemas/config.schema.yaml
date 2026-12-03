@@ -11,7 +11,7 @@ properties:
         type: string
         description: >-
           Path to the sample sheet, one row per array, with the columns
-          sample_id (or donor, its earlier name), cel_files and array_type.
+          sample_id, cel_files and array_type.
       cel:
         type: string
         description: Documentation-only example CEL dir; not read by any rule.

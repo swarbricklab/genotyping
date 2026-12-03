@@ -1,7 +1,6 @@
 """The sample sheet is read as text and names each array one way.
 
-The sheet has one row per array, and its id column is named sample_id, or
-donor as sheets named it before. Each array has four values that later steps
+The sheet has one row per array, and its id column is named sample_id. Each array has four values that later steps
 join on: the CEL path, the CEL file name, the array's id and the PLINK id. A
 sheet where two rows share any of them, or where an id or CEL file name would
 not reach every step as written, must stop before APT runs. Each negative
@@ -34,10 +33,7 @@ WHITESPACE = (
     "holds whitespace, and bcftools reheader would end the VCF's sample name "
     "at the first space or tab"
 )
-# The two names of the id column: the checks must hold under either, and each
-# message names the column the sheet used.
-ID_NAMES = ["sample_id", "donor"]
-BOTH_GIVE = "a sheet with both columns must give the same id in each"
+ID_NAMES = ["sample_id"]
 
 
 def sheet(tmp_path, text):
@@ -154,21 +150,8 @@ def test_short_row_reads_as_padded_with_empty_fields(tmp_path):
     assert problems(path) == ["  line 3: 'cel_files' is empty"]
 
 
-# The id column: sample_id, or donor in a sheet written before that name. The
-# same arrays give the same files under either name, and under both.
-
-
-@pytest.mark.parametrize(
-    "text",
-    [
-        "sample_id,cel_files,array_type\nA-1,c/a.CEL,UKB\n0123,d/b.CEL,UKB\n",
-        "donor,cel_files,array_type\nA-1,c/a.CEL,UKB\n0123,d/b.CEL,UKB\n",
-        "sample_id,donor,cel_files\nA-1,A-1,c/a.CEL\n0123,0123,d/b.CEL\n",
-        "donor,cel_files,sample_id\nA-1,c/a.CEL,A-1\n0123,d/b.CEL,0123\n",
-    ],
-    ids=["sample_id", "donor", "both", "both, donor first"],
-)
-def test_either_id_column_writes_the_same_files(tmp_path, text):
+def test_reordered_sheet_keeps_array_ids_for_repeat_donor(tmp_path):
+    text = "donor_id,cel_files,sample_id\nD,c/a.CEL,A-1\nD,d/b.CEL,0123\n"
     arrays = read_sheet(sheet(tmp_path, text))
     write_sample_map(arrays, tmp_path / "sample_map.txt")
     write_cel_list(arrays, tmp_path / "cel_list.txt")
@@ -176,77 +159,15 @@ def test_either_id_column_writes_the_same_files(tmp_path, text):
     assert (tmp_path / "cel_list.txt").read_text() == "cel_files\nc/a.CEL\nd/b.CEL\n"
 
 
-def test_psam_writer_gives_the_same_files_for_either_id_column(tmp_path):
-    files = {}
-    for name in ID_NAMES:
-        folder = tmp_path / name
-        folder.mkdir()
-        text = (DATA / "sheets" / "arrays.csv").read_text()
-        path = sheet(folder, text.replace("sample_id,", name + ",", 1))
-        write_sample_map(read_sheet(path), folder / "sample_map.txt")
-        files[name] = run_make_psam(
-            folder, folder / "sample_map.txt", DATA / "apt" / "AxiomGT1.report.txt"
-        )
-    assert files["sample_id"] == files["donor"]
-    assert files["donor"][1] == "ARR-01\tARR_01\nARR02\tARR02\n1001\t1001\n"
-
-
 @pytest.mark.parametrize(
     "header",
-    ["id,cel_files", "Sample_ID,cel_files", "sampleid,cel_files", "donor_id,cel_files"],
+    ["donor,cel_files", "id,cel_files", "Sample_ID,cel_files", "sampleid,cel_files", "donor_id,cel_files"],
 )
 def test_a_sheet_with_neither_id_column_stops(tmp_path, header):
     path = sheet(tmp_path, header + "\nA,c/1.CEL\n")
     assert problems(path) == [
-        "  there is no 'sample_id' column, nor 'donor', its earlier name"
+        "  there is no 'sample_id' column"
     ]
-
-
-def test_sample_id_and_donor_that_differ_stop_on_each_row(tmp_path):
-    path = sheet(
-        tmp_path,
-        "sample_id,donor,cel_files\n"
-        "A,A,c/1.CEL\n"
-        "B,C,c/2.CEL\n"
-        "D,D,c/3.CEL\n"
-        "E,e,c/4.CEL\n",
-    )
-    assert problems(path) == [
-        f"  line 3: 'sample_id' is 'B' but 'donor' is 'C'; {BOTH_GIVE}",
-        f"  line 5: 'sample_id' is 'E' but 'donor' is 'e'; {BOTH_GIVE}",
-    ]
-
-
-def test_ids_are_read_from_sample_id_wherever_it_stands(tmp_path):
-    path = sheet(tmp_path, "donor,cel_files,sample_id\nC,c/1.CEL,B\n")
-    assert problems(path) == [
-        f"  line 2: 'sample_id' is 'B' but 'donor' is 'C'; {BOTH_GIVE}"
-    ]
-
-
-@pytest.mark.parametrize(
-    "donor", ["A ", "", "0A"], ids=["trailing space", "empty", "other spelling"]
-)
-def test_sample_id_and_donor_are_compared_as_written(tmp_path, donor):
-    path = sheet(tmp_path, f'sample_id,donor,cel_files\nA,"{donor}",c/1.CEL\n')
-    assert problems(path) == [
-        f"  line 2: 'sample_id' is 'A' but 'donor' is {donor!r}; {BOTH_GIVE}"
-    ]
-
-
-def test_a_row_whose_two_ids_differ_is_not_compared_with_other_rows(tmp_path):
-    path = sheet(tmp_path, "sample_id,donor,cel_files\nA,A,c/1.CEL\nA,B,c/2.CEL\n")
-    assert problems(path) == [
-        f"  line 3: 'sample_id' is 'A' but 'donor' is 'B'; {BOTH_GIVE}"
-    ]
-
-
-def test_a_repeated_donor_column_beside_sample_id_stops(tmp_path):
-    path = sheet(tmp_path, "sample_id,donor,cel_files,donor\nA,A,c/1.CEL,A\n")
-    assert problems(path) == ["  the 'donor' column appears 2 times"]
-
-
-# Negative controls: one problem line each, under either name of the id column
 
 
 @pytest.mark.parametrize("column", ID_NAMES)
@@ -411,7 +332,7 @@ def test_preflight_and_apt_list_use_literal_csv_paths(tmp_path):
     for linebreak in ["\n", "\r"]:
         with sheet.open("w", newline="") as stream:
             writer = csv.writer(stream)
-            writer.writerow(["cel_files", "donor"])
+            writer.writerow(["cel_files", "sample_id"])
             writer.writerow(["dir" + linebreak + "other/one.CEL", "007"])
         with pytest.raises(array_sheet.SheetError, match="line break"):
             array_sheet.read_sheet(sheet)

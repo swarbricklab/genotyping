@@ -73,8 +73,7 @@ The meanings of each column are as follows:
 
 Here 'UKB' refers to the [UK Biobank Array](https://www.thermofisher.com/order/catalog/product/902502),while 'PMDA' refers to the [Axiom Precision Medicine Diversity Array](https://www.thermofisher.com/order/catalog/product/951962?SID=srch-srp-951962).
 
-A sheet written before the id column was named `sample_id` calls it `donor`, and the workflow reads it as before, with the same outputs.
-A sheet may hold both columns, and then each row must give the same id in both.
+Use a distinct `sample_id` for each CEL. A separate `donor_id` may identify the donor across arrays.
 
 Each array's id reaches the outputs as follows:
 - the VCF files name the array's sample by its id as written;
@@ -85,9 +84,8 @@ Every value is read as text, exactly as written, so an id keeps its spelling in 
 
 The workflow checks the sheet when it starts, before any rule runs (a dry run included), and stops with a message naming the values at fault if:
 - the file is not UTF-8 text (save it as CSV UTF-8 from a spreadsheet program);
-- the sheet has neither a `sample_id` nor a `donor` column, the `cel_files` column is missing, one of these columns appears twice, or a row has more fields than the header;
+- the sheet has no `sample_id` column, the `cel_files` column is missing, one of these columns appears twice, or a row has more fields than the header;
 - a row has an empty id or `cel_files` value;
-- a sheet with both `sample_id` and `donor` gives a row two different ids;
 - an id or a `.CEL` file name holds whitespace, such as a trailing space, since `bcftools reheader` would end the sample name in the VCF files at the first space or tab (a folder in a `.CEL` path may hold spaces);
 - an id is a word that pandas reads as a missing value, such as `NA`, `nan`, `None`, `NULL` or `#N/A`, since later steps read the ids with pandas;
 - two rows give the same id or the same `.CEL` path;

@@ -87,7 +87,7 @@ def unique(sequence, name):
 
 def collect(inputs, output, log):
     submitted, n_qc = cdf_names(inputs.cdf)
-    flags = {k: unique(ids(inputs[k]), k) for k in STAGES[:4]}
+    flags = {k: unique(ids(inputs[k]), k) if inputs[k] else set() for k in STAGES[:4]}
     metadata = {}
     with gzip.open(inputs.performance, "rt") as source:
         rows = csv.DictReader(
@@ -112,7 +112,7 @@ def collect(inputs, output, log):
     ):
         raise ValueError("Inconsistent OTV lists")
     for base, first, second in [
-        ("otv_kept", "unknown_position", "exported_hg19"),
+        ("otv_kept" if inputs["otv_kept"] else "recommended", "unknown_position", "exported_hg19"),
         ("exported_hg19", "lifted_hg38", "lift_rejected"),
     ]:
         if flags[first] & flags[second] or flags[first] | flags[second] != flags[base]:

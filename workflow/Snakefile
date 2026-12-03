@@ -78,6 +78,7 @@ if not apt_container:
     )
 
 
+legacy_otv = config.get("qc", {}).get("legacy_otv_export", False)
 record_tools = load_script("run_record")
 apt_library = record_tools.library_files
 apt_image_file = [apt_container] if "://" not in apt_container else []
@@ -128,11 +129,11 @@ rule all:
         rules.keep_unknown_position_records.output,
         rules.keep_ps_metrics.output,
         rules.keep_ps_classification.output,
-        rules.keep_otv_lists.output,
+        rules.keep_otv_lists.output if legacy_otv else [],
         rules.liftover_rejects.output,
         rules.keep_apt_calls.output,
-        rules.keep_otv_calls.output,
-        rules.collect_array_calls.output,
+        rules.keep_otv_calls.output if legacy_otv else [],
+        rules.collect_array_calls.output if legacy_otv else [],
         rules.write_run_record.output,
         rules.keep_apt_models.output if keep_summaries_and_models else [],
-        rules.keep_otv_models.output if keep_summaries_and_models else [],
+        rules.keep_otv_models.output if legacy_otv and keep_summaries_and_models else [],

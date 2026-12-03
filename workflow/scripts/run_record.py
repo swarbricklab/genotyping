@@ -164,6 +164,12 @@ def collect(job):
                   "classification_cohort": "all_submitted_arrays",
                   "export_call_source": "apt-genotype-axiom",
                   "export_probe_list": params.export_list, "export_confidence_source": "AxiomGT1.confidences.txt", "keep_summaries_and_models": params.keep_models}
+    xml = inp.source_files[list(params.input_names).index("apt_arguments")]
+    thresholds = {
+        p.get("currentValue") for p in ElementTree.parse(xml).iter("Parameter")
+        if p.get("name") == "brlmmp-MS" and p.get("currentValue")
+    }
+    parameters["brlmmp_MS"] = sorted(thresholds)
     record = {"module": "genotyping", "units_version": 1, "tools": tools, "parameters": parameters, "inputs": inputs}
     record["run_id"] = identity(record)[:16]
     record.update(git_commit=params.git_commit, tables=tables)

@@ -35,6 +35,9 @@ record_logs = {
     "apt-format-result": rules.make_vcf.log.apt,
 }
 
+if not legacy_otv:
+    del record_logs["otv-caller"]
+
 
 rule fingerprint_vcf:
     input:
@@ -87,19 +90,20 @@ rule write_run_record:
         lift_version=rules.liftover_version.output[0],
         vcf_axes=expand(qc_dir / "axes/{build}.txt", build=["hg19", "hg38"]),
         matrices=list(rules.keep_apt_calls.output)
-        + list(rules.keep_otv_calls.output)
+        + (list(rules.keep_otv_calls.output) if legacy_otv else [])
         + (
-            list(rules.keep_apt_models.output) + list(rules.keep_otv_models.output)
+            list(rules.keep_apt_models.output)
+            + (list(rules.keep_otv_models.output) if legacy_otv else [])
             if keep_summaries_and_models
             else []
         ),
         qc_tables=[
-            rules.collect_array_calls.output.table,
             rules.collect_arrays.output.table,
             rules.collect_arrays.output.plates,
             rules.collect_probesets.output.table,
             rules.collect_probe_alleles.output.table,
-        ],
+        ]
+        + ([rules.collect_array_calls.output.table] if legacy_otv else []),
         psam=psam,
         id_map=id_map,
         image=apt_image_file,
@@ -115,6 +119,7 @@ rule write_run_record:
         git_commit=record_tools.revision(scripts_dir.parent.parent),
         apt_image=apt_container,
         dish_image=dish_container,
+        export_list="OTV.keep.ps" if legacy_otv else "Recommended.ps",
         keep_models=keep_summaries_and_models,
         bcf_image=record_bcf_image,
         lift_image=workflow.get_rule("liftover").container_img,

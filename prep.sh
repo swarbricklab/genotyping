@@ -343,9 +343,10 @@ downloads expanding to roughly 2.5 GB, most of it the annotation database.
 EOF
 
     local base="https://www.affymetrix.com/api/downloads/lf/genotyping/Axiom_UKB_WCSG/r5"
-    local name
+    local name checksum archive member_tmp
+    local bundle="$resources_dir/Axiom_UKB_WCSG_Analysis.r5.zip"
     # Read the filenames from the manifest so there is one list, not two.
-    while read -r _ name; do
+    while read -r checksum name; do
         [[ -n "$name" ]] || continue
         # Match the manifest line on an exact filename, so that one name being
         # a suffix of another could not select the wrong checksum.
@@ -355,12 +356,22 @@ EOF
             continue
         fi
         echo "  fetch   $name"
-        # Each archive is flat: one file at its root, no directory prefix.
-        curl -fsSL --retry 3 -o "$resources_dir/$name.zip" "$base/$name.zip" \
-            || die "could not download $name.zip from $base. See containers/apt/README.md for the alternative routes if this host has been retired."
-        unzip -o -q -j "$resources_dir/$name.zip" -d "$resources_dir" \
-            || die "could not unpack $resources_dir/$name.zip"
-        rm -f "$resources_dir/$name.zip"
+        archive="$resources_dir/$name.zip"
+        if [[ -f "$bundle" ]] && unzip -Z1 "$bundle" "$name" > /dev/null 2>&1; then
+            archive="$bundle"
+        else
+            curl -fsSL --retry 3 -o "$archive" "$base/$name.zip" \
+                || die "could not download $name.zip. A local Axiom_UKB_WCSG_Analysis.r5.zip may supply analysis members."
+        fi
+        member_tmp="$(mktemp "$resources_dir/.axiom-member.XXXXXX")"
+        if ! unzip -p "$archive" "$name" > "$member_tmp" ||
+           ! printf '%s  %s\n' "$checksum" "$member_tmp" | sha256sum -c --quiet -; then
+            rm -f "$member_tmp"
+            die "$archive does not contain the verified UKB r5 member $name"
+        fi
+        chmod 644 "$member_tmp"
+        mv -f "$member_tmp" "$resources_dir/$name"
+        [[ "$archive" == "$bundle" ]] || rm -f "$archive"
     done < "$manifest"
 
     echo

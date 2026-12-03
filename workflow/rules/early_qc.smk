@@ -21,6 +21,9 @@ rule dish_qc:
     shell:
         r"""
         mkdir -p "$(dirname {output.report:q})/logs"
+        for file in {input.library:q}; do
+            test -s "$file" || {{ echo "Missing or empty dish QC library input: $file" >&2; exit 1; }}
+        done
         apt-geno-qc-axiom --analysis-files-path "$(dirname {input.xml:q})/" \
             --arg-file {input.xml:q} --cel-files {input.cel_list:q} \
             --out-dir "$(dirname {output.report:q})" --log-file {log.apt:q} >{log.console:q} 2>&1

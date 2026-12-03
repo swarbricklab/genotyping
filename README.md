@@ -70,6 +70,12 @@ The UKB QC1 and SNP-specific Step 1 XMLs run on every submitted CEL. Set `refs.a
 
 In `qc/arrays.genotyping.tsv`, `dish_qc_pass` uses DQC ≥ 0.82 and `step1_pass` uses Step 1 call rate ≥ 97 percent. The final fit includes all arrays, and `apt_call_rate` records its separate call rate. Biological donors may have multiple arrays. Physical plate and well come from the CEL metadata reported by APT. Missing measurements are blank. `qc/plates.genotyping.tsv` reports both measures' coverage, the dual-pass fraction over submitted arrays assigned to the plate and the mean Step 1 rate among dual passers. Arrays without a physical plate remain in the array table.
 
+### Measured sex chromosomes and mitochondrial calls
+
+The Axiom exporter numbers X, Y and mitochondrial records 24, 25 and 26. The workflow writes X, Y and MT in the source VCF and chrX, chrY and chrM in GRCh38. On non-PAR X and Y, an APT-male homozygous-coded call becomes haploid. An unresolved haploid call is missing. Female Y and unknown-sex non-PAR genotypes are missing. The two GRCh37 pseudoautosomal intervals retain their diploid calls on X and in APT-male Y. The intensity-based sex call and native APT calls remain available per array.
+
+Mitochondrial calls describe a predominant measured base. A homozygous-coded call becomes haploid, and a mixed call stays unresolved. The workflow verifies the complete 16,569-base rCRS sequence in source `chrMT` and target `chrM`, checks the target REF, and preserves each MT position across builds. In the allele table, `rcrs_identity` records this projection. Nuclear records use the configured chain. A sample's original numeric call and confidence can be read from the retained APT matrices.
+
 ## Run record
 
 `qc/run.json` identifies the CELs, kit library, references, calling cohort and tool versions used for genotyping. Each VCF has separate digests for its sample columns, ordered sites and full records. Each retained call matrix names its row and column axes. The two steps have their own calls and confidences. The calling step supplies the genotypes in the VCF.

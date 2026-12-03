@@ -12,6 +12,8 @@ def record_sources(w):
         "lift_chain_gz": config["refs"]["genomes"]["chain"],
     }
     sources.update(apt_library(sources["apt_arguments"]))
+    if config["refs"]["apt"].get("discrepancies"):
+        sources["independent_discrepancies"] = config["refs"]["apt"]["discrepancies"]
     for chrom, path in zip(GRCH38_CHR_ORDER, rules.prepare_hg38.input.src):
         sources["hg38_chromosome_" + chrom] = path
     return sources

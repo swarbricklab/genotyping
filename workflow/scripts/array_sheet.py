@@ -1,5 +1,10 @@
 """Read the sample sheet as text and check that it names each array one way.
 
+The sheet has one row per array, that is one row per CEL file, and its id
+column names that array. The workflow makes no claim about the person an array
+came from: two arrays of one person are two rows with two ids, and linking
+arrays to donors is left to the workflow's consumers.
+
 An array travels through the workflow under four values, and each step joins
 on one of them:
 
@@ -36,8 +41,6 @@ import csv
 from collections import namedtuple
 from pathlib import Path
 
-# The column that holds each array's id. It is looked up here and nowhere else.
-ARRAY_ID_COLUMNS = ("donor",)
 CEL_COLUMN = "cel_files"
 # The words pandas' read_csv reads as a missing value by default, less the
 # empty string: the list MISSING_WORDS of check_qc_tables.py, which a unit test
@@ -79,22 +82,15 @@ def plink_id(array_id):
     return array_id.replace("-", "_")
 
 
-def id_column(header):
-    """Return the name of the sheet's array id column, or None if it has none."""
-    for name in ARRAY_ID_COLUMNS:
-        if name in header:
-            return name
-    return None
-
-
 def read_sheet(path):
     """Return one Array per row of the sample sheet at `path`, in sheet order.
 
     Raises SheetError with one line per problem: a missing or repeated column,
     a row with more fields than the header, an empty id or path, whitespace in
-    an id or a CEL file name, an id that pandas reads as a missing value, or a
-    CEL path, CEL file name, array id or PLINK id that two rows share. A sheet
-    that is not UTF-8 text or not CSV raises SheetError too.
+    an id or a CEL file name, an id that pandas reads as a missing value, or
+    a CEL path, CEL file name, array
+    id or PLINK id that two rows share. A sheet that is not UTF-8 text or not
+    CSV raises SheetError too.
     """
     try:
         # utf-8-sig drops the byte-order mark a spreadsheet may write.
@@ -115,7 +111,7 @@ def read_sheet(path):
     if header is None:
         raise SheetError(f"The sample sheet {path} is empty.")
 
-    id_name = id_column(header) or ARRAY_ID_COLUMNS[0]
+    id_name = "sample_id"
     problems = []
     for name in (id_name, CEL_COLUMN):
         if name not in header:
@@ -168,6 +164,8 @@ def _row_problems(array, id_name):
         )
     if not array.cel_path.strip():
         problems.append(f"'{CEL_COLUMN}' is empty")
+    elif "\r" in array.cel_path or "\n" in array.cel_path:
+        problems.append("the CEL path contains a line break")
     elif any(c.isspace() for c in array.cel_name):
         problems.append(f"the CEL file name {array.cel_name!r} {WHITESPACE}")
     return problems
@@ -233,6 +231,26 @@ def write_sample_map(arrays, path):
 def write_cel_list(arrays, path):
     """Write cel_list.txt: the header APT expects, then one CEL path per line."""
     with open(path, "w", newline="", encoding="utf-8") as handle:
-        writer = csv.writer(handle, lineterminator="\n")
-        writer.writerow([CEL_COLUMN])
-        writer.writerows([array.cel_path] for array in arrays)
+        handle.write(CEL_COLUMN + "\n")
+        for array in arrays:
+            handle.write(array.cel_path + "\n")
+
+
+def check_cel_files(sheet):
+    """Return the submitted and missing-or-empty file counts for preflight."""
+    arrays = read_sheet(sheet)
+    missing = 0
+    for array in arrays:
+        path = Path(array.cel_path)
+        if not path.is_file() or path.stat().st_size == 0:
+            missing += 1
+    return len(arrays), missing
+
+
+if __name__ == "__main__":
+    import sys
+
+    try:
+        print(*check_cel_files(sys.argv[1]))
+    except (OSError, SheetError) as error:
+        sys.exit(str(error))

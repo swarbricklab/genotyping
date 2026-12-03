@@ -9,7 +9,9 @@ properties:
     properties:
       donors:
         type: string
-        description: Path to donors.csv (donor, cel_files, array_type).
+        description: >-
+          Path to the sample sheet, one row per array, with the columns
+          sample_id, cel_files and array_type.
       cel:
         type: string
         description: Documentation-only example CEL dir; not read by any rule.

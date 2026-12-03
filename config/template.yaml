@@ -4,7 +4,8 @@
 
 # Dependencies
 deps:
-  # Sample sheet. See README for column specifications
+  # Sample sheet: one row per array, that is per .CEL file. See
+  # config/README.md for its columns.
   donors: "config/genotyping/donors.csv"
   # Directory containing .CEL files
   cel: "data/snp/microarray"

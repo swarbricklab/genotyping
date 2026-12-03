@@ -1,10 +1,11 @@
 """The sample sheet is read as text and names each array one way.
 
-Each array has four values that later steps join on: the CEL path, the CEL
-file name, the array id and the PLINK id. A sheet where two rows share any of
-them, or where an id or CEL file name would not reach every step as written,
-must stop before APT runs. Each negative control changes one thing in a valid
-sheet and must give exactly the one problem line of its own check.
+The sheet has one row per array, and its id column is named sample_id. Each array has four values that later steps
+join on: the CEL path, the CEL file name, the array's id and the PLINK id. A
+sheet where two rows share any of them, or where an id or CEL file name would
+not reach every step as written, must stop before APT runs. Each negative
+control changes one thing in a valid sheet and must give exactly the one
+problem line of its own check.
 
 The tests named with psam or pandas need pandas; the others need the standard
 library only.
@@ -32,6 +33,7 @@ WHITESPACE = (
     "holds whitespace, and bcftools reheader would end the VCF's sample name "
     "at the first space or tab"
 )
+ID_NAMES = ["sample_id"]
 
 
 def sheet(tmp_path, text):
@@ -102,22 +104,24 @@ def test_psam_writer_stops_on_a_reported_array_missing_from_the_map(tmp_path):
         run_make_psam(tmp_path, sample_map, DATA / "apt" / "AxiomGT1.report.txt")
 
 
-@pytest.mark.parametrize("array_id", ["0123", "+7", "1.50", "1e5"])
-def test_an_id_that_reads_as_a_number_keeps_its_spelling(tmp_path, array_id):
-    path = sheet(tmp_path, f"donor,cel_files\n{array_id},c/1.CEL\n2,c/2.CEL\n")
+@pytest.mark.parametrize("value", ["0123", "+7", "1.50", "1e5"])
+def test_an_id_that_reads_as_a_number_keeps_its_spelling(tmp_path, value):
+    path = sheet(tmp_path, f"sample_id,cel_files\n{value},c/1.CEL\n2,c/2.CEL\n")
     write_sample_map(read_sheet(path), tmp_path / "sample_map.txt")
     assert (tmp_path / "sample_map.txt").read_text() == (
-        f"1.CEL\t{array_id}\n2.CEL\t2\n"
+        f"1.CEL\t{value}\n2.CEL\t2\n"
     )
 
 
 def test_hyphen_alone_is_allowed(tmp_path):
-    arrays = read_sheet(sheet(tmp_path, "donor,cel_files\nA-B,c/1.CEL\nC,c/2.CEL\n"))
+    arrays = read_sheet(
+        sheet(tmp_path, "sample_id,cel_files\nA-B,c/1.CEL\nC,c/2.CEL\n")
+    )
     assert [(a.array_id, a.plink_id) for a in arrays] == [("A-B", "A_B"), ("C", "C")]
 
 
 def test_a_space_in_a_folder_is_allowed(tmp_path):
-    arrays = read_sheet(sheet(tmp_path, "donor,cel_files\nA,run 1/a.CEL\n"))
+    arrays = read_sheet(sheet(tmp_path, "sample_id,cel_files\nA,run 1/a.CEL\n"))
     write_cel_list(arrays, tmp_path / "cel_list.txt")
     assert (tmp_path / "cel_list.txt").read_text() == "cel_files\nrun 1/a.CEL\n"
 
@@ -127,9 +131,9 @@ def test_a_space_in_a_folder_is_allowed(tmp_path):
 @pytest.mark.parametrize(
     "text",
     [
-        "\ufeffdonor,cel_files\nA,c/1.CEL\nB,c/2.CEL\n",
-        "donor,cel_files\r\nA,c/1.CEL\r\nB,c/2.CEL\r\n",
-        "\n\ndonor,cel_files\nA,c/1.CEL\n\nB,c/2.CEL\n",
+        "\ufeffsample_id,cel_files\nA,c/1.CEL\nB,c/2.CEL\n",
+        "sample_id,cel_files\r\nA,c/1.CEL\r\nB,c/2.CEL\r\n",
+        "\n\nsample_id,cel_files\nA,c/1.CEL\n\nB,c/2.CEL\n",
     ],
     ids=["byte-order mark", "windows line ends", "blank lines"],
 )
@@ -142,23 +146,42 @@ def test_sheet_layouts_read_as_before(tmp_path, text):
 
 
 def test_short_row_reads_as_padded_with_empty_fields(tmp_path):
-    path = sheet(tmp_path, "donor,array_type,cel_files\nA,UKB,c/1.CEL\nB,UKB\n")
+    path = sheet(tmp_path, "sample_id,array_type,cel_files\nA,UKB,c/1.CEL\nB,UKB\n")
     assert problems(path) == ["  line 3: 'cel_files' is empty"]
 
 
-# Negative controls: one problem line each
+def test_reordered_sheet_keeps_array_ids_for_repeat_donor(tmp_path):
+    text = "donor_id,cel_files,sample_id\nD,c/a.CEL,A-1\nD,d/b.CEL,0123\n"
+    arrays = read_sheet(sheet(tmp_path, text))
+    write_sample_map(arrays, tmp_path / "sample_map.txt")
+    write_cel_list(arrays, tmp_path / "cel_list.txt")
+    assert (tmp_path / "sample_map.txt").read_text() == "a.CEL\tA-1\nb.CEL\t0123\n"
+    assert (tmp_path / "cel_list.txt").read_text() == "cel_files\nc/a.CEL\nd/b.CEL\n"
 
 
-def test_ids_that_become_one_plink_id_stop(tmp_path):
-    path = sheet(tmp_path, "donor,cel_files\nA-B,c/1.CEL\nA_B,c/2.CEL\n")
+@pytest.mark.parametrize(
+    "header",
+    ["donor,cel_files", "id,cel_files", "Sample_ID,cel_files", "sampleid,cel_files", "donor_id,cel_files"],
+)
+def test_a_sheet_with_neither_id_column_stops(tmp_path, header):
+    path = sheet(tmp_path, header + "\nA,c/1.CEL\n")
+    assert problems(path) == [
+        "  there is no 'sample_id' column"
+    ]
+
+
+@pytest.mark.parametrize("column", ID_NAMES)
+def test_ids_that_become_one_plink_id_stop(tmp_path, column):
+    path = sheet(tmp_path, f"{column},cel_files\nA-B,c/1.CEL\nA_B,c/2.CEL\n")
     assert problems(path) == [
         "  the ids 'A-B' and 'A_B' (lines 2 and 3) both become the PLINK id 'A_B', "
         "since the PSAM writes '-' as '_'"
     ]
 
 
-def test_two_paths_with_one_file_name_stop(tmp_path):
-    path = sheet(tmp_path, "donor,cel_files\nA,run1/x.CEL\nB,run2/x.CEL\n")
+@pytest.mark.parametrize("column", ID_NAMES)
+def test_two_paths_with_one_file_name_stop(tmp_path, column):
+    path = sheet(tmp_path, f"{column},cel_files\nA,run1/x.CEL\nB,run2/x.CEL\n")
     assert problems(path) == [
         "  the CEL file name 'x.CEL' is on lines 2 and 3 ('run1/x.CEL' and "
         "'run2/x.CEL'); APT reports an array by its file name, so these arrays "
@@ -166,51 +189,57 @@ def test_two_paths_with_one_file_name_stop(tmp_path):
     ]
 
 
-def test_repeated_id_stops(tmp_path):
-    path = sheet(tmp_path, "donor,cel_files\nA,c/1.CEL\nB,c/2.CEL\nA,c/3.CEL\n")
-    assert problems(path) == ["  the 'donor' id 'A' is on lines 2 and 4"]
+@pytest.mark.parametrize("column", ID_NAMES)
+def test_repeated_id_stops(tmp_path, column):
+    path = sheet(tmp_path, f"{column},cel_files\nA,c/1.CEL\nB,c/2.CEL\nA,c/3.CEL\n")
+    assert problems(path) == [f"  the '{column}' id 'A' is on lines 2 and 4"]
 
 
-def test_repeated_path_stops(tmp_path):
-    path = sheet(tmp_path, "donor,cel_files\nA,c/1.CEL\nB,c/1.CEL\n")
+@pytest.mark.parametrize("column", ID_NAMES)
+def test_repeated_path_stops(tmp_path, column):
+    path = sheet(tmp_path, f"{column},cel_files\nA,c/1.CEL\nB,c/1.CEL\n")
     assert problems(path) == ["  the CEL path 'c/1.CEL' is on lines 2 and 3"]
 
 
-@pytest.mark.parametrize("array_id", ["", "  ", "\t"], ids=["empty", "spaces", "tab"])
-def test_empty_id_stops(tmp_path, array_id):
+@pytest.mark.parametrize("column", ID_NAMES)
+@pytest.mark.parametrize("value", ["", "  ", "\t"], ids=["empty", "spaces", "tab"])
+def test_empty_id_stops(tmp_path, column, value):
     path = sheet(
-        tmp_path, f"donor,cel_files,array_type\nA,c/1.CEL,UKB\n{array_id},c/2.CEL,UKB\n"
+        tmp_path,
+        f"{column},cel_files,array_type\nA,c/1.CEL,UKB\n{value},c/2.CEL,UKB\n",
     )
-    assert problems(path) == ["  line 3: 'donor' is empty"]
+    assert problems(path) == [f"  line 3: '{column}' is empty"]
 
 
 def test_empty_cel_path_stops(tmp_path):
-    path = sheet(tmp_path, "donor,cel_files,array_type\nA,c/1.CEL,UKB\nB,,UKB\n")
+    path = sheet(tmp_path, "sample_id,cel_files,array_type\nA,c/1.CEL,UKB\nB,,UKB\n")
     assert problems(path) == ["  line 3: 'cel_files' is empty"]
 
 
+@pytest.mark.parametrize("column", ID_NAMES)
 @pytest.mark.parametrize(
-    "array_id",
+    "value",
     ["A B", "A ", " A", "A\tB", "A\u00a0B"],
     ids=["inner space", "trailing space", "leading space", "tab", "no-break space"],
 )
-def test_whitespace_in_an_id_stops(tmp_path, array_id):
-    path = sheet(tmp_path, f'donor,cel_files\nB,c/1.CEL\n"{array_id}",c/2.CEL\n')
-    assert problems(path) == [f"  line 3: the 'donor' id {array_id!r} {WHITESPACE}"]
+def test_whitespace_in_an_id_stops(tmp_path, column, value):
+    path = sheet(tmp_path, f'{column},cel_files\nB,c/1.CEL\n"{value}",c/2.CEL\n')
+    assert problems(path) == [f"  line 3: the '{column}' id {value!r} {WHITESPACE}"]
 
 
 @pytest.mark.parametrize("cel_path", ["c/my file.CEL", "c/2.CEL ", "c/2\t.CEL"])
 def test_whitespace_in_a_cel_file_name_stops(tmp_path, cel_path):
-    path = sheet(tmp_path, f'donor,cel_files\nA,c/1.CEL\nB,"{cel_path}"\n')
+    path = sheet(tmp_path, f'sample_id,cel_files\nA,c/1.CEL\nB,"{cel_path}"\n')
     name = cel_path.split("/")[-1]
     assert problems(path) == [f"  line 3: the CEL file name {name!r} {WHITESPACE}"]
 
 
-@pytest.mark.parametrize("array_id", ["NA", "nan", "None", "NaN", "NULL", "#N/A"])
-def test_an_id_spelled_as_a_missing_value_stops(tmp_path, array_id):
-    path = sheet(tmp_path, f"donor,cel_files\nB,c/1.CEL\n{array_id},c/2.CEL\n")
+@pytest.mark.parametrize("column", ID_NAMES)
+@pytest.mark.parametrize("value", ["NA", "nan", "None", "NaN", "NULL", "#N/A"])
+def test_an_id_spelled_as_a_missing_value_stops(tmp_path, column, value):
+    path = sheet(tmp_path, f"{column},cel_files\nB,c/1.CEL\n{value},c/2.CEL\n")
     assert problems(path) == [
-        f"  line 3: the 'donor' id {array_id!r} is a word that pandas reads as a "
+        f"  line 3: the '{column}' id {value!r} is a word that pandas reads as a "
         "missing value, so make_psam.py and later steps would lose it"
     ]
 
@@ -226,30 +255,33 @@ def test_pandas_reads_every_missing_value_word_as_missing():
 
 
 def test_a_row_with_its_own_problem_is_not_compared_with_other_rows(tmp_path):
-    path = sheet(tmp_path, "donor,cel_files\nNA,c/1.CEL\nNA,c/2.CEL\n")
+    path = sheet(tmp_path, "sample_id,cel_files\nNA,c/1.CEL\nNA,c/2.CEL\n")
     assert len(problems(path)) == 2
 
 
-def test_missing_column_stops(tmp_path):
-    path = sheet(tmp_path, "donor,array_type\nA,UKB\n")
+@pytest.mark.parametrize("column", ID_NAMES)
+def test_missing_column_stops(tmp_path, column):
+    path = sheet(tmp_path, f"{column},array_type\nA,UKB\n")
     assert problems(path) == ["  there is no 'cel_files' column"]
 
 
-def test_repeated_column_stops(tmp_path):
-    path = sheet(tmp_path, "donor,cel_files,donor\nA,c/1.CEL,A\n")
-    assert problems(path) == ["  the 'donor' column appears 2 times"]
+@pytest.mark.parametrize("column", ID_NAMES)
+def test_repeated_column_stops(tmp_path, column):
+    path = sheet(tmp_path, f"{column},cel_files,{column}\nA,c/1.CEL,A\n")
+    assert problems(path) == [f"  the '{column}' column appears 2 times"]
 
 
 def test_longer_row_stops(tmp_path):
-    path = sheet(tmp_path, "donor,cel_files,array_type\nA,c/1.CEL,UKB,x\n")
+    path = sheet(tmp_path, "sample_id,cel_files,array_type\nA,c/1.CEL,UKB,x\n")
     assert problems(path) == ["  line 2 has 4 fields, but the header has 3"]
 
 
-def test_every_problem_is_listed_at_once(tmp_path):
-    path = sheet(tmp_path, "donor,cel_files\nA,c/1.CEL\n,c/2.CEL\nA,c/3.CEL\n")
+@pytest.mark.parametrize("column", ID_NAMES)
+def test_every_problem_is_listed_at_once(tmp_path, column):
+    path = sheet(tmp_path, f"{column},cel_files\nA,c/1.CEL\n,c/2.CEL\nA,c/3.CEL\n")
     assert problems(path) == [
-        "  line 3: 'donor' is empty",
-        "  the 'donor' id 'A' is on lines 2 and 4",
+        f"  line 3: '{column}' is empty",
+        f"  the '{column}' id 'A' is on lines 2 and 4",
     ]
 
 
@@ -264,14 +296,14 @@ def test_empty_sheet_stops(tmp_path):
 
 def test_sheet_not_in_utf8_stops(tmp_path):
     path = tmp_path / "donors.csv"
-    path.write_bytes("donor,cel_files\nZo\u00eb,c/1.CEL\n".encode("cp1252"))
+    path.write_bytes("sample_id,cel_files\nZo\u00eb,c/1.CEL\n".encode("cp1252"))
     with pytest.raises(SheetError, match=r"donors\.csv is not UTF-8 text"):
         read_sheet(path)
 
 
 def test_sheet_that_is_not_csv_stops(tmp_path):
     # A quoted field longer than the csv module's limit of 131,072 characters.
-    path = sheet(tmp_path, 'donor,cel_files\n"' + "A" * 200000 + '",c/1.CEL\n')
+    path = sheet(tmp_path, 'sample_id,cel_files\n"' + "A" * 200000 + '",c/1.CEL\n')
     with pytest.raises(SheetError, match=r"donors\.csv as CSV: field larger"):
         read_sheet(path)
 
@@ -279,3 +311,28 @@ def test_sheet_that_is_not_csv_stops(tmp_path):
 def test_missing_sheet_stops(tmp_path):
     with pytest.raises(SheetError, match=r"Cannot read the sample sheet .*: No such"):
         read_sheet(tmp_path / "donors.csv")
+
+
+def test_preflight_and_apt_list_use_literal_csv_paths(tmp_path):
+    import csv
+    import array_sheet
+
+    present = tmp_path / "comma,name.CEL"
+    present.write_bytes(b"cel")
+    sheet = tmp_path / "sheet.csv"
+    with sheet.open("w", newline="") as stream:
+        w = csv.writer(stream)
+        w.writerow(["sample_id", "donor", "cel_files"])
+        w.writerow(["007", "007", str(present)])
+        w.writerow(["008", "008", str(tmp_path / "missing.CEL")])
+    assert array_sheet.check_cel_files(sheet) == (2, 1)
+    output = tmp_path / "cel_list.txt"
+    array_sheet.write_cel_list(array_sheet.read_sheet(sheet), output)
+    assert output.read_text().splitlines()[1] == str(present)
+    for linebreak in ["\n", "\r"]:
+        with sheet.open("w", newline="") as stream:
+            writer = csv.writer(stream)
+            writer.writerow(["cel_files", "sample_id"])
+            writer.writerow(["dir" + linebreak + "other/one.CEL", "007"])
+        with pytest.raises(array_sheet.SheetError, match="line break"):
+            array_sheet.read_sheet(sheet)

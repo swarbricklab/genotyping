@@ -39,6 +39,8 @@ properties:
       apt:
         type: object
         properties:
+          dqc_arg_file: {type: string}
+          step1_arg_file: {type: string}
           arg_file: {type: string, description: APT genotype argument XML.}
           ps2snp: {type: string, description: probeset->SNP map (.ps).}
           annotation: {type: string, description: Axiom annotation db.}
@@ -48,7 +50,7 @@ properties:
               Optional TSV of alleles that an independent screen flagged, with
               the columns probeset_id, chrom, pos, ref and alt (GRCh38). The
               probe allele table marks matching rows in independent_discrepancy.
-        required: [arg_file, ps2snp, annotation]
+        required: [step1_arg_file, dqc_arg_file, arg_file, ps2snp, annotation]
     required: [genomes, apt]
   outs:
     type: object

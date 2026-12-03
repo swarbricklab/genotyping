@@ -74,6 +74,9 @@ refs:
   #
   # which reads arg_file below to decide where they go.
   apt:
+    # The two early QC files are optional. Leave either out to skip that step:
+    # its columns of qc/arrays.genotyping.tsv stay empty, and
+    # qc/plates.genotyping.tsv is written only when both are set.
     dqc_arg_file: "resources/axiom/Axiom_UKB_WCSG.r5.apt-geno-qc.AxiomQC1.xml"
     step1_arg_file: "resources/axiom/Axiom_UKB_WCSG_SNPSpecificPriors_Step1.r5.apt-genotype-axiom.AxiomGT1.apt2.xml"
     arg_file: "resources/axiom/Axiom_UKB_WCSG.r5.apt-genotype-axiom.AxiomCN_GT1.apt2.xml"

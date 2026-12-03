@@ -66,7 +66,7 @@ The workflow leaves out the one that holds the time the tool ran, `#%affymetrix-
 
 ### Early QC and physical plates
 
-The UKB QC1 and SNP-specific Step 1 XMLs run on every submitted CEL. Set `refs.apt.dqc_arg_file` and `refs.apt.step1_arg_file` to the kit files. Dish QC requires an image containing `apt-geno-qc-axiom`. Set `containers.dish_qc` when the calling image lacks it. The native reports are retained under `qc/dish/` and `qc/step1/`.
+The UKB QC1 and SNP-specific Step 1 XMLs run on every submitted CEL. Set `refs.apt.dqc_arg_file` and `refs.apt.step1_arg_file` to the kit files. Both keys are optional: a step whose key is not set does not run, its columns of `qc/arrays.genotyping.tsv` are empty, and `qc/plates.genotyping.tsv` is written only when both are set. Dish QC requires an image containing `apt-geno-qc-axiom`. Set `containers.dish_qc` when the calling image lacks it. The native reports are retained under `qc/dish/` and `qc/step1/`, the Step 1 report less APT's time line.
 
 In `qc/arrays.genotyping.tsv`, `dish_qc_pass` uses DQC ≥ 0.82 and `step1_pass` uses Step 1 call rate ≥ 97 percent. The final fit includes all arrays, and `apt_call_rate` records its separate call rate. Biological donors may have multiple arrays. Physical plate and well come from the CEL metadata reported by APT. Missing measurements are blank. `qc/plates.genotyping.tsv` reports both measures' coverage, the dual-pass fraction over submitted arrays assigned to the plate and the mean Step 1 rate among dual passers. Arrays without a physical plate remain in the array table.
 

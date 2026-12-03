@@ -14,8 +14,9 @@ def record_sources(w):
     sources.update(apt_library(sources["apt_arguments"]))
     if config["refs"]["apt"].get("discrepancies"):
         sources["independent_discrepancies"] = config["refs"]["apt"]["discrepancies"]
-    for stage in ["dqc", "step1"]:
-        xml = config["refs"]["apt"][stage + "_arg_file"]
+    for stage, xml in [("dqc", dqc_arg_file), ("step1", step1_arg_file)]:
+        if not xml:
+            continue
         sources[stage + "_arguments"] = xml
         sources.update(
             {stage + "_" + name: path for name, path in apt_library(xml).items()}
@@ -25,9 +26,14 @@ def record_sources(w):
     return sources
 
 
+early_logs = {}
+if dqc_arg_file:
+    early_logs["apt-geno-qc-axiom"] = rules.dish_qc.log.apt
+if step1_arg_file:
+    early_logs["apt-genotype-axiom-step1"] = rules.step1_call_rate.log.apt
+
 record_logs = {
-    "apt-geno-qc-axiom": rules.dish_qc.log.apt,
-    "apt-genotype-axiom-step1": rules.step1_call_rate.log.apt,
+    **early_logs,
     "apt-genotype-axiom": rules.apt.log.axiom,
     "ps-metrics": rules.ps_metrics.log.ps,
     "ps-classification": rules.ps_classification.log.ps,

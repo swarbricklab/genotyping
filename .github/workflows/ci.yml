@@ -55,3 +55,6 @@ jobs:
       # since APT itself cannot run here.
       - name: Unit tests
         run: pytest .tests/unit
+
+      - name: Dry-run without the optional early QC argument files
+        run: bash .tests/ci/check_without_early_qc.sh

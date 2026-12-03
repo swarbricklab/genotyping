@@ -4,12 +4,14 @@ rule collect_arrays:
         sample_map=rules.map_donors.output.mapping,
         id_map=id_map,
         report=rules.keep_apt_report.output.report,
-        dish=rules.dish_qc.output.report,
-        step1=rules.step1_call_rate.output.report,
+        dish=rules.dish_qc.output.report if dqc_arg_file else [],
+        step1=rules.step1_call_rate.output.report if step1_arg_file else [],
         vcf=vcf_hg38,
     output:
         table=qc_dir / "arrays.genotyping.tsv",
-        plates=qc_dir / "plates.genotyping.tsv",
+        plates=(
+            qc_dir / "plates.genotyping.tsv" if dqc_arg_file and step1_arg_file else []
+        ),
     log:
         logs / "collect_arrays.log",
     script:

@@ -8,7 +8,7 @@ arrays.genotyping	cel_file		id	array				collect_arrays	Submitted CEL filename.
 arrays.genotyping	plink_iid		id	array				collect_arrays	IID from the second column of the ID map.	
 arrays.genotyping	apt_reported		bool	array				collect_arrays	The array occurs in the final-call APT report.	
 arrays.genotyping	exported_hg38		bool	array				collect_arrays	The array occurs in the hg38 VCF sample header.	
-arrays.genotyping	plate_id		id	array				collect_arrays	Physical plate barcode in the final-call report.	
+arrays.genotyping	plate_id		id	array				collect_arrays	Physical plate barcode in the final-call report, or in the Step 1 or dish QC report when the final-call report has none.	
 arrays.genotyping	well		id	array				collect_arrays	Peg well position on the reported plate.	
 arrays.genotyping	computed_gender		category	array				collect_arrays	Intensity-based gender in the final-call report.	
 arrays.genotyping	apt_call_rate		float	array				collect_arrays	APT final-call call_rate in its native units.	

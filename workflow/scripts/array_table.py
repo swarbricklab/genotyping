@@ -210,7 +210,8 @@ if __name__ == "__main__":
         snakemake.input.report,
         snakemake.input.vcf,
         snakemake.output.table,
-        snakemake.input.dish,
-        snakemake.input.step1,
-        snakemake.output.plates,
+        # An early QC step that is not configured gives an empty list.
+        snakemake.input.dish or None,
+        snakemake.input.step1 or None,
+        snakemake.output.plates or None,
     )

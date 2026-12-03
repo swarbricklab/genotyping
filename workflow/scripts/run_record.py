@@ -24,7 +24,7 @@ def identity(value):
 
 def library_files(xml):
     """Library inputs selected by the Axiom argument file, relative to its directory."""
-    keys = {"cdf-file", "special-snps", "x-probes-file", "y-probes-file",
+    keys = {"cdf-file", "probeset-ids", "special-snps", "x-probes-file", "y-probes-file",
             "sketch-target-input-file", "snp-priors-input-file", "snp-specific-param-file"}
     files = {}
     for node in ElementTree.parse(xml).iter("Parameter"):

@@ -506,6 +506,17 @@ preflight() {
     fi
     echo
 
+    local dish_image
+    dish_image="$(config_value '.containers.dish_qc')"
+    [[ -n "$dish_image" ]] || dish_image="$apt"
+    if [[ -n "$dish_image" ]] && command -v singularity >/dev/null; then
+        if singularity exec "$dish_image" which apt-geno-qc-axiom >/dev/null 2>&1; then
+            ok "dish QC image contains apt-geno-qc-axiom"
+        else
+            bad "apt-geno-qc-axiom unavailable in $dish_image; set containers.dish_qc to an image with this executable"
+        fi
+    fi
+
     # 2. Axiom array library and annotation files (all of them, by manifest).
     echo "Axiom array files (refs.apt):"
     local arg_file manifest="$here/resources/axiom_ukb_wcsg_r5.sha256"

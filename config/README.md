@@ -110,7 +110,7 @@ To include this workflow as a stage in a [DVC](https://dvc.org/) pipeline, copy 
       - resources/genomes/hg19/hg19.fa.gz
       - resources/genomes/GRCh38
       - resources/liftover/hg19ToHg38.over.chain.gz
-      - resources/axiom/Axiom_UKB_WCSG.r5.apt-genotype-axiom.AxiomCN_GT1.apt2.xml
+      - resources/axiom/Axiom_UKB_WCSG_SNPSpecificPriors_Step2.r5.apt-genotype-axiom.AxiomGT1.apt2.xml
       - resources/axiom/Axiom_UKB_WCSG.r5.ps2snp_map.ps
       - resources/axiom/Axiom_UKB_WCSG.na35.annot.db
     outs:

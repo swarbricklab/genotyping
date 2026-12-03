@@ -26,6 +26,8 @@ def record_sources(w):
 
 
 record_logs = {
+    "apt-geno-qc-axiom": rules.dish_qc.log.apt,
+    "apt-genotype-axiom-step1": rules.step1_call_rate.log.apt,
     "apt-genotype-axiom": rules.apt.log.axiom,
     "ps-metrics": rules.ps_metrics.log.ps,
     "ps-classification": rules.ps_classification.log.ps,
@@ -101,6 +103,7 @@ rule write_run_record:
         psam=psam,
         id_map=id_map,
         image=apt_image_file,
+        dish_image=dish_image_file,
     output:
         qc_dir / "run.json",
     conda:
@@ -110,6 +113,7 @@ rule write_run_record:
         array_ids=[a.array_id for a in record_arrays],
         executables=list(record_logs),
         apt_image=apt_container,
+        dish_image=dish_container,
         keep_models=keep_summaries_and_models,
         # A parameter, not an input: a new checkout of the module changes the
         # file's time, which would make an input rerun the rule.

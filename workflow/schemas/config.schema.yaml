@@ -19,6 +19,7 @@ properties:
   containers:
     type: object
     properties:
+      dish_qc: {type: string, minLength: 1}
       apt:
         type: string
         minLength: 1

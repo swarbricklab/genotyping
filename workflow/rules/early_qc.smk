@@ -1,6 +1,10 @@
+dish_container = config["containers"].get("dish_qc", apt_container)
+dish_image_file = [dish_container] if "://" not in dish_container else []
+
+
 rule dish_qc:
     input:
-        image=apt_image_file,
+        image=dish_image_file,
         cels=[a.cel_path for a in record_arrays],
         cel_list=out_dir / "cel_list.txt",
         xml=config["refs"]["apt"]["dqc_arg_file"],
@@ -13,7 +17,7 @@ rule dish_qc:
         apt=logs / "dish/apt.log",
         console=logs / "dish/console.log",
     container:
-        apt_container
+        dish_container
     shell:
         r"""
         mkdir -p "$(dirname {output.report:q})/logs"

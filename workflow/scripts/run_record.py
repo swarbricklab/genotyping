@@ -169,6 +169,10 @@ def collect(job):
     apt_image = {"file_sha256": file_sha256(apt)} if Path(apt).is_file() else {"container": apt}
     tools = {name: {**apt_image, "version": executable_version(path)}
              for name, path in zip(params.executables, inp.tool_logs)}
+    dish = str(params.dish_image)
+    if dish != apt:
+        dish_identity = {"file_sha256": file_sha256(dish)} if Path(dish).is_file() else {"container": dish}
+        tools["apt-geno-qc-axiom"] = {**dish_identity, "version": tools["apt-geno-qc-axiom"]["version"]}
     tables = {}
     versions = set()
     for build, path in zip(("hg19", "hg38"), inp.vcf_axes):

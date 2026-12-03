@@ -145,6 +145,12 @@ rule keep_apt_calls:
             keep_files.keep(source, kept, drop_apt_time=True)
 
 
+apt_summary_a5 = record_tools.summary_in_hdf5(config["refs"]["apt"]["arg_file"])
+apt_summary_kept = (
+    "AxiomGT1.summary.a5" if apt_summary_a5 else "AxiomGT1.summary.txt.gz"
+)
+
+
 rule keep_apt_models:
     """
     Keeps apt-genotype-axiom's cluster models for each probe set and its signal summaries (HDF5).
@@ -155,18 +161,23 @@ rule keep_apt_models:
         calls=rules.apt.output.axiom_calls,
     output:
         posteriors=qc_dir / "apt/AxiomGT1.snp-posteriors.txt.gz",
-        summaries=qc_dir / "apt/AxiomGT1.summary.a5",
+        summaries=qc_dir / "apt" / apt_summary_kept,
     run:
         keep_files.keep(
             input.posteriors, output.posteriors, drop_apt_time=True, drop_guid=True
         )
-        # The HDF5 file holds the run's time as the text of the call matrix's
-        # time line.
-        keep_files.keep_hdf5(
-            Path(input.apt_dir) / "AxiomGT1.summary.a5",
-            output.summaries,
-            keep_files.apt_time(input.calls),
-        )
+        if apt_summary_a5:
+            keep_files.keep_hdf5(
+                Path(input.apt_dir) / "AxiomGT1.summary.a5",
+                output.summaries,
+                keep_files.apt_time(input.calls),
+            )
+        else:
+            keep_files.keep(
+                Path(input.apt_dir) / "AxiomGT1.summary.txt",
+                output.summaries,
+                drop_apt_time=True,
+            )
 
 
 rule keep_otv_calls:

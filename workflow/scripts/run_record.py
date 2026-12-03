@@ -22,6 +22,14 @@ def identity(value):
     return hashlib.sha256(data.encode("utf-8")).hexdigest()
 
 
+def summary_in_hdf5(xml):
+    """APT uses text unless its main node selects the A5 summary writer."""
+    nodes = ElementTree.parse(xml).iter("Parameter")
+    return any(n.get("name") == "summary-a5-output"
+               and n.get("analysis", "main") == "main"
+               and n.get("currentValue", "").lower() in {"true", "1"} for n in nodes)
+
+
 def library_files(xml):
     """Library inputs selected by the Axiom argument file, relative to its directory."""
     keys = {"chrX-probes", "chrY-probes", "target-sketch", "qcc-file", "qca-file", "reagent-kit-discriminator", "cdf-file", "probeset-ids", "special-snps", "x-probes-file", "y-probes-file",

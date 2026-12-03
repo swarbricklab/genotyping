@@ -102,11 +102,44 @@ def allele_rows(hg19, hg38):
             )
 
 
-def collect(hg19, hg38, output):
+def flagged_alleles(path):
+    """Read an independent screen keyed by GRCh38 position and ordered alleles."""
+    import csv
+
+    keys = set()
+    if path:
+        with open(path, newline="") as source:
+            rows = csv.DictReader(source, delimiter="\t")
+            fields = ("probeset_id", "chrom", "pos", "ref", "alt")
+            if not rows.fieldnames or set(fields) - set(rows.fieldnames):
+                raise ValueError("Missing ordered-allele key in discrepancy file")
+            for row in rows:
+                key = tuple(row[field] for field in fields)
+                if not all(key) or key in keys:
+                    raise ValueError(f"Empty or duplicate discrepancy key: {key}")
+                keys.add(key)
+    return keys
+
+
+def collect(hg19, hg38, annotation, output, discrepancies=None):
+    import sys
+
+    sys.dont_write_bytecode = True
+    from vendor_statements import COLUMNS, annotate
+
     with output_tsv(output) as out:
-        out.writerow(ALLELE_COLUMNS)
-        out.writerows(allele_rows(hg19, hg38))
+        flagged = flagged_alleles(discrepancies)
+        out.writerow((*ALLELE_COLUMNS, *COLUMNS, "independent_discrepancy"))
+        for row in annotate(allele_rows(hg19, hg38), annotation):
+            key = (row[0], row[2], str(row[3]), row[4], row[5])
+            out.writerow((*row, "flagged" if key in flagged else ""))
 
 
 if __name__ == "__main__":
-    collect(snakemake.input.hg19, snakemake.input.hg38, snakemake.output.table)
+    collect(
+        snakemake.input.hg19,
+        snakemake.input.hg38,
+        snakemake.input.annotation,
+        snakemake.output.table,
+        snakemake.input.discrepancies or None,
+    )

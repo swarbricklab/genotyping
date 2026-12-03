@@ -1,6 +1,4 @@
 # Identify the caller inputs and the ordered axes of the delivered evidence.
-record_tools = load_script("run_record")
-apt_library = record_tools.library_files
 record_bcf_image = workflow.get_rule("format_vcf").container_img
 
 
@@ -14,12 +12,13 @@ def record_sources(w):
         "lift_chain_gz": config["refs"]["genomes"]["chain"],
     }
     sources.update(apt_library(sources["apt_arguments"]))
+    if config["refs"]["apt"].get("discrepancies"):
+        sources["independent_discrepancies"] = config["refs"]["apt"]["discrepancies"]
     for chrom, path in zip(GRCH38_CHR_ORDER, rules.prepare_hg38.input.src):
         sources["hg38_chromosome_" + chrom] = path
     return sources
 
 
-record_arrays = array_sheet.read_sheet(config["deps"]["donors"])
 record_logs = {
     "apt-genotype-axiom": rules.apt.log.axiom,
     "ps-metrics": rules.ps_metrics.log.ps,
@@ -94,7 +93,7 @@ rule write_run_record:
         ],
         psam=psam,
         id_map=id_map,
-        image=[apt_container] if "://" not in apt_container else [],
+        image=apt_image_file,
     output:
         qc_dir / "run.json",
     conda:

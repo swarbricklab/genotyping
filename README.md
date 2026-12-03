@@ -88,7 +88,7 @@ The matrices are large: on 360 arrays the calling step's confidences are 2.4 GB 
 | File | Step | Rows | What a value is |
 |---|---|---|---|
 | `qc/apt/AxiomGT1.calls.txt.gz` | calling | every probe set of the library | The call, as a code: `0` AA, `1` AB, `2` BB, `-1` no call (the header's `#%call-code-` lines) |
-| `qc/apt/AxiomGT1.confidences.txt.gz` | calling | as the calls | The confidence of the call, from 0 to 1: smaller is more confident. Every call has 0.15 or less (APT's threshold, `brlmmp-MS` in the header), and a no call has a value too |
+| `qc/apt/AxiomGT1.confidences.txt.gz` | calling | as the calls | The confidence of the call, from 0 to 1: smaller is more confident. The selected library sets the cutoff (`brlmmp-MS` in the APT header). The tested UKB configuration uses 0.15. A no call also has a confidence value |
 | `qc/apt/AxiomGT1.snp-posteriors.txt.gz` | calling | one per probe set; the X, Y and MT probe sets have a row `<probeset_id>:1` with the model for one copy, and the Y and MT ones only that row | The cluster model of each genotype (`BB`, `AB`, `AA`) and `CV`, each as the numbers of the `#%data-order` line |
 | `qc/apt/AxiomGT1.summary.a5` | calling | two per probe set, `<probeset_id>-A` and `<probeset_id>-B` | The signal of each allele. APT's HDF5 format, kept as it is |
 | `qc/otv_caller/OTV.calls.txt.gz` | OTV | the probe sets of `OTV.keep.ps`, in the calling step's order | The call, as a code: `0` AA, `1` AB, `2` BB, `-1` no call, `-2` the off-target variant cluster |

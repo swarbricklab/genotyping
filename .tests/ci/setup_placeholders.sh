@@ -20,7 +20,13 @@ if [[ ! -s "$xml" ]]; then
     echo '<Parameters><Parameter name="cdf-file" currentValue="ci.cdf"/></Parameters>' > "$xml"
     touch resources/axiom/ci.cdf
 fi
+for xml in resources/axiom/Axiom_UKB_WCSG.r5.apt-geno-qc.AxiomQC1.xml resources/axiom/Axiom_UKB_WCSG_SNPSpecificPriors_Step1.r5.apt-genotype-axiom.AxiomGT1.apt2.xml; do
+    if [[ ! -s "$xml" ]]; then
+        echo '<Parameters/>' > "$xml"
+    fi
+done
 mkdir -p containers
+[[ -e containers/apt-2.12.0.sif ]] || touch containers/apt-2.12.0.sif
 [[ -e containers/apt-2.10.0.sif ]] || touch containers/apt-2.10.0.sif
 python - <<'PLACEHOLDERS'
 import csv

@@ -24,7 +24,7 @@ def identity(value):
 
 def library_files(xml):
     """Library inputs selected by the Axiom argument file, relative to its directory."""
-    keys = {"cdf-file", "probeset-ids", "special-snps", "x-probes-file", "y-probes-file",
+    keys = {"chrX-probes", "chrY-probes", "target-sketch", "qcc-file", "qca-file", "reagent-kit-discriminator", "cdf-file", "probeset-ids", "special-snps", "x-probes-file", "y-probes-file",
             "sketch-target-input-file", "snp-priors-input-file", "snp-specific-param-file"}
     files = {}
     for node in ElementTree.parse(xml).iter("Parameter"):
@@ -136,6 +136,10 @@ def collect(job):
     apt_image = {"file_sha256": file_sha256(apt)} if Path(apt).is_file() else {"container": apt}
     tools = {name: {**apt_image, "version": executable_version(path)}
              for name, path in zip(params.executables, inp.tool_logs)}
+    dish = str(params.dish_image)
+    if dish != apt:
+        dish_identity = {"file_sha256": file_sha256(dish)} if Path(dish).is_file() else {"container": dish}
+        tools["apt-geno-qc-axiom"] = {**dish_identity, "version": tools["apt-geno-qc-axiom"]["version"]}
     tables = {}
     versions = set()
     for build, path in zip(("hg19", "hg38"), inp.vcf_axes):

@@ -62,7 +62,7 @@ rule liftover:
                 | bcftools +liftover -- --chain {input.chain} --src-fasta-ref {input.src_fa} --fasta-ref {input.target_fa}
             bcftools view -t MT {input.vcf_hg19} \
                 | bcftools annotate --rename-chrs {input.chr_map} \
-                | bcftools norm -c e -f {input.target_fa} \
+                | bcftools norm -N -c e -f {input.target_fa} \
                 | bcftools view -H
         ) | bcftools sort -o {output.vcf_hg38} 2>{log}
         """

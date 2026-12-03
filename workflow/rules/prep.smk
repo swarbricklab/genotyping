@@ -126,19 +126,14 @@ rule prepare_hg38:
 
 rule prepare_int_fai:
     input:
-        fai=rules.prepare_hg19.output.fai,
+        source=rules.prepare_hg19.output.fa,
+        source_fai=rules.prepare_hg19.output.fai,
+        target=rules.prepare_hg38.output.fa,
+        target_fai=rules.prepare_hg38.output.fai,
     output:
         int_fai=temp(out_dir / "genomes/hg19_int.fa.fai"),
-    shell:
-        """
-        awk -F'\t' 'BEGIN {{OFS="\t"}}
-            $1 ~ /^chr([1-9]|1[0-9]|2[0-2])$/ {{sub(/^chr/,"",$1); print; next}}
-            $1 == "chrX" {{$1=24; print}}
-            $1 == "chrY" {{$1=25; print}}
-            $1 == "chrMT" && $2 == 16569 {{$1=26; print; mt=1}}
-            END {{if (!mt) {{print "Missing 16569-base source chrMT" > "/dev/stderr"; exit 1}}}}
-        ' {input.fai} | sort -n >{output.int_fai}
-        """
+    script:
+        "../scripts/export_contigs.py"
 
 
 rule prepare_chromosome_maps:

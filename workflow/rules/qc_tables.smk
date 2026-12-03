@@ -42,6 +42,7 @@ rule collect_probe_alleles:
         hg19=vcf_hg19,
         hg38=vcf_hg38,
         annotation=config["refs"]["apt"]["annotation"],
+        discrepancies=config["refs"]["apt"].get("discrepancies", []),
         reader=scripts_dir / "vendor_statements.py",
     output:
         table=qc_dir / "probeset_alleles.genotyping.tsv.gz",

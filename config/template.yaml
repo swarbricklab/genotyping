@@ -75,3 +75,7 @@ refs:
     arg_file: "resources/axiom/Axiom_UKB_WCSG.r5.apt-genotype-axiom.AxiomCN_GT1.apt2.xml"
     ps2snp: "resources/axiom/Axiom_UKB_WCSG.r5.ps2snp_map.ps"
     annotation: "resources/axiom/Axiom_UKB_WCSG.na35.annot.db"
+    # Optional: a TSV of alleles that an independent screen flagged, with the
+    # columns probeset_id, chrom, pos, ref and alt (GRCh38). Matching rows of
+    # qc/probeset_alleles.genotyping.tsv.gz are marked in independent_discrepancy.
+    # discrepancies: "config/genotyping/independent_discrepancies.tsv"

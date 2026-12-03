@@ -42,6 +42,12 @@ properties:
           arg_file: {type: string, description: APT genotype argument XML.}
           ps2snp: {type: string, description: probeset->SNP map (.ps).}
           annotation: {type: string, description: Axiom annotation db.}
+          discrepancies:
+            type: string
+            description: >-
+              Optional TSV of alleles that an independent screen flagged, with
+              the columns probeset_id, chrom, pos, ref and alt (GRCh38). The
+              probe allele table marks matching rows in independent_discrepancy.
         required: [arg_file, ps2snp, annotation]
     required: [genomes, apt]
   outs:

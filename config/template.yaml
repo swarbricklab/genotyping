@@ -28,6 +28,8 @@ qc:
 
 # Container images
 containers:
+  # Required when the calling image lacks apt-geno-qc-axiom.
+  dish_qc: "containers/apt-2.12.0.sif"
   # Image providing Analysis Power Tools (APT) and SNPolisher.
   #
   # APT is proprietary software that cannot be redistributed with this

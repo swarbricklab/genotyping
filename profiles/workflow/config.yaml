@@ -20,6 +20,14 @@ set-resources:
     threads: 1
     mem: "4GB"
     runtime: 30
+  dish_qc:
+    threads: 1
+    mem: "8GB"
+    runtime: 120
+  step1_call_rate:
+    threads: 1
+    mem: "16GB"
+    runtime: 120
   apt:
     threads: 10
     mem: "32GB"

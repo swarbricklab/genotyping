@@ -64,6 +64,12 @@ The probe set lists stay plain text (a `probeset_id` header, then one id per lin
 The APT report and the two metric tables begin with APT's `#%` header lines.
 The workflow leaves out the one that holds the time the tool ran, `#%affymetrix-algorithm-param-apt-time-str`, as it leaves the time stamps out of the VCFs: it is the only line in which two runs on the same CELs differ.
 
+### Early QC and physical plates
+
+The UKB QC1 and SNP-specific Step 1 XMLs run on every submitted CEL. Set `refs.apt.dqc_arg_file` and `refs.apt.step1_arg_file` to the kit files. Dish QC requires an image containing `apt-geno-qc-axiom`. Set `containers.dish_qc` when the calling image lacks it. The native reports are retained under `qc/dish/` and `qc/step1/`.
+
+In `qc/arrays.genotyping.tsv`, `dish_qc_pass` uses DQC ≥ 0.82 and `step1_pass` uses Step 1 call rate ≥ 97 percent. The final fit includes all arrays, and `apt_call_rate` records its separate call rate. Biological donors may have multiple arrays. Physical plate and well come from the CEL metadata reported by APT. Missing measurements are blank. `qc/plates.genotyping.tsv` reports both measures' coverage, the dual-pass fraction over submitted arrays assigned to the plate and the mean Step 1 rate among dual passers. Arrays without a physical plate remain in the array table.
+
 ## Run record
 
 `qc/run.json` identifies the CELs, kit library, references, calling cohort and tool versions used for genotyping. Each VCF has separate digests for its sample columns, ordered sites and full records. Each retained call matrix names its row and column axes. The two steps have their own calls and confidences. The calling step supplies the genotypes in the VCF.

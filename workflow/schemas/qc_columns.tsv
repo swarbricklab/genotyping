@@ -59,7 +59,7 @@ probeset_alleles.genotyping	hg19_alts		category	allele				collect_probe_alleles	
 probeset_alleles.genotyping	hg19_allele_index		int	allele				collect_probe_alleles	Original index of the target ALT. Zero identifies the original reference.	
 probeset_alleles.genotyping	lift_flip		bool	allele				collect_probe_alleles	The liftover plugin emitted the FLIP flag.	
 probeset_alleles.genotyping	lift_swap		int	allele				collect_probe_alleles	Value of the liftover plugin SWAP tag. Minus one identifies a new reference.	
-probeset_alleles.genotyping	lift_status		category	allele				collect_probe_alleles	Liftover outcome of this allele.	lifted
+probeset_alleles.genotyping	lift_status		category	allele				collect_probe_alleles	GRCh38 projection of this measured allele.	lifted|rcrs_identity
 probeset_alleles.genotyping	vendor_annotation		id	allele				collect_probe_alleles	Basename of the annotation database supplied to the exporter. Its digest is in the run record.	
 probeset_alleles.genotyping	vendor_strand_raw		category	allele				collect_probe_alleles	Strand in the vendor annotation.	
 probeset_alleles.genotyping	vendor_strand_vs_dbsnp_raw		category	allele				collect_probe_alleles	Vendor strand relative to dbSNP.	

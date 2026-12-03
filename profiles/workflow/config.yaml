@@ -48,14 +48,17 @@ set-resources:
     mem: "8GB"
     runtime: 30
   format_vcf:
+    disk_mb: 16384
     threads: 1
     mem: "8GB"
     runtime: 60
   liftover:
+    disk_mb: 16384
     threads: 1
     mem: "8GB"
     runtime: 120
   liftover_rejects:
+    disk_mb: 16384
     threads: 1
     mem: "8GB"
     runtime: 120

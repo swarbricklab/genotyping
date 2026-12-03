@@ -7,6 +7,8 @@ rule format_vcf:
     input:
         vcf=rules.make_vcf.output.vcf_file,
         donors=rules.map_donors.output.mapping,
+        report=qc_dir / "apt/AxiomGT1.report.txt",
+        ploidy=scripts_dir / "measured_ploidy.awk",
         intxy_map=rules.prepare_chromosome_maps.output.intxy_map,
         int_fai_hg19=rules.prepare_int_fai.output.int_fai,
     output:
@@ -22,7 +24,7 @@ rule format_vcf:
         # by 2.10.0, and the marker line is otherwise invalid (POS 0, an
         # overflowed CHROM), so bcftools chokes on it if it survives. Match
         # the common substring to catch both spellings.
-        grep -v KNOWNPOSITION {input.vcf} \
+        awk -f {input.ploidy:q} {input.report:q} {input.vcf:q} \
             | bcftools reheader --fai {input.int_fai_hg19} \
             | bcftools reheader -s {input.donors} \
             | bcftools annotate --rename-chrs {input.intxy_map} \
@@ -52,13 +54,17 @@ rule liftover:
         "docker://yangyxt/bcftools_liftover:1.18"
     shell:
         """
-        bcftools annotate --rename-chrs {input.chr_map} {input.vcf_hg19} \
-            | bcftools +liftover -- \
-                --chain {input.chain} \
-                --src-fasta-ref {input.src_fa} \
-                --fasta-ref {input.target_fa} \
-            | bcftools sort -o {output.vcf_hg38} \
-                2>{log}
+        # The two assemblies share rCRS. Validate the target REF for every MT
+        # record and append the unchanged measurements to the nuclear lift.
+        (
+            bcftools view -t ^MT {input.vcf_hg19} \
+                | bcftools annotate --rename-chrs {input.chr_map} \
+                | bcftools +liftover -- --chain {input.chain} --src-fasta-ref {input.src_fa} --fasta-ref {input.target_fa}
+            bcftools view -t MT {input.vcf_hg19} \
+                | bcftools annotate --rename-chrs {input.chr_map} \
+                | bcftools norm -N -c e -f {input.target_fa} \
+                | bcftools view -H
+        ) | bcftools sort -o {output.vcf_hg38} 2>{log}
         """
 
 
@@ -89,7 +95,7 @@ rule liftover_rejects:
         # keeps bcftools from adding its command line, with a time, to the
         # header of the rejects.
         """
-        bcftools annotate --no-version --rename-chrs {input.chr_map} {input.vcf_hg19} \
+        bcftools view --no-version -t ^MT {input.vcf_hg19} | bcftools annotate --no-version --rename-chrs {input.chr_map} \
             | bcftools +liftover --no-version -Ou -o /dev/null -- \
                 --chain {input.chain} \
                 --src-fasta-ref {input.src_fa} \

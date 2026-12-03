@@ -126,20 +126,14 @@ rule prepare_hg38:
 
 rule prepare_int_fai:
     input:
-        fai=rules.prepare_hg19.output.fai,
+        source=rules.prepare_hg19.output.fa,
+        source_fai=rules.prepare_hg19.output.fai,
+        target=rules.prepare_hg38.output.fa,
+        target_fai=rules.prepare_hg38.output.fai,
     output:
         int_fai=temp(out_dir / "genomes/hg19_int.fa.fai"),
-    shell:
-        """
-        cat {input.fai} \
-            | sed '/_/d' \
-            | sed '/M/d' \
-            | sed 's/^chr//g' \
-            | sed 's/Y/23/g' \
-            | sed 's/X/24/g' \
-            | sort -n \
-                >{output.int_fai}
-        """
+    script:
+        "../scripts/export_contigs.py"
 
 
 rule prepare_chromosome_maps:
@@ -152,12 +146,12 @@ rule prepare_chromosome_maps:
         """
         cat {input.int_fai} \
             | awk -F'\t' '{{print $1 "\t" $1}}' \
-            | sed 's/\t23/\tY/g' \
-            | sed 's/\t24/\tX/g' \
+            | sed 's/\t25/\tY/g' \
+            | sed -e 's/\t24/\tX/g' -e 's/\t26/\tMT/g' \
                 >{output.intxy_map}
         cat {output.intxy_map} \
             | awk -F'\t' 'BEGIN {{OFS="\t"}} {{print $2, $2}}' \
-            | sed 's/\t/\tchr/g' \
+            | sed -e 's/\t/\tchr/g' -e 's/chrMT$/chrM/' \
                 >{output.chr_map}
         """
 

@@ -48,6 +48,7 @@ rule ps_metrics:
     """
     input:
         image=apt_image_file,
+        batch=rules.apt.output.axiom_dir,
         axiom_snp_posteriors=out_dir / "apt/AxiomGT1.snp-posteriors.txt",
         axiom_calls=out_dir / "apt/AxiomGT1.calls.txt",
     output:
@@ -149,7 +150,7 @@ rule make_vcf:
         probe_list=(
             rules.otv_caller.output.keep
             if legacy_otv
-            else rules.ps_classification.output.recommended
+            else qc_dir / "snpolisher/Recommended.ps"
         ),
         batch=(
             rules.otv_caller.output.otv_dir

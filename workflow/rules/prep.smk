@@ -131,14 +131,13 @@ rule prepare_int_fai:
         int_fai=temp(out_dir / "genomes/hg19_int.fa.fai"),
     shell:
         """
-        cat {input.fai} \
-            | sed '/_/d' \
-            | sed '/M/d' \
-            | sed 's/^chr//g' \
-            | sed 's/Y/23/g' \
-            | sed 's/X/24/g' \
-            | sort -n \
-                >{output.int_fai}
+        awk -F'\t' 'BEGIN {{OFS="\t"}}
+            $1 ~ /^chr([1-9]|1[0-9]|2[0-2])$/ {{sub(/^chr/,"",$1); print; next}}
+            $1 == "chrX" {{$1=24; print}}
+            $1 == "chrY" {{$1=25; print}}
+            $1 == "chrMT" && $2 == 16569 {{$1=26; print; mt=1}}
+            END {{if (!mt) {{print "Missing 16569-base source chrMT" > "/dev/stderr"; exit 1}}}}
+        ' {input.fai} | sort -n >{output.int_fai}
         """
 
 
@@ -152,12 +151,12 @@ rule prepare_chromosome_maps:
         """
         cat {input.int_fai} \
             | awk -F'\t' '{{print $1 "\t" $1}}' \
-            | sed 's/\t23/\tY/g' \
-            | sed 's/\t24/\tX/g' \
+            | sed 's/\t25/\tY/g' \
+            | sed -e 's/\t24/\tX/g' -e 's/\t26/\tMT/g' \
                 >{output.intxy_map}
         cat {output.intxy_map} \
             | awk -F'\t' 'BEGIN {{OFS="\t"}} {{print $2, $2}}' \
-            | sed 's/\t/\tchr/g' \
+            | sed -e 's/\t/\tchr/g' -e 's/chrMT$/chrM/' \
                 >{output.chr_map}
         """
 

@@ -147,10 +147,13 @@ rule make_vcf:
     """
     input:
         image=apt_image_file,
+        # The kept list outlives this rule's temporary outputs, so its time is
+        # left out of the comparison: a kept copy newer than the delivered VCFs
+        # would otherwise plan APT and every rule after it again.
         probe_list=(
             rules.otv_caller.output.keep
             if legacy_otv
-            else qc_dir / "snpolisher/Recommended.ps"
+            else ancient(qc_dir / "snpolisher/Recommended.ps")
         ),
         batch=(
             rules.otv_caller.output.otv_dir

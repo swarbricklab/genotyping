@@ -56,9 +56,9 @@ The probe set lists stay plain text (a `probeset_id` header, then one id per lin
 | `qc/snpolisher/metrics.txt.gz` | `ps-metrics` | One row per probe set: call rate (`CR`), cluster separation (`FLD`, `HomFLD`, `HetSO`, `HomRO`), genotype counts and Hardy-Weinberg statistics. Less APT's time line (below) |
 | `qc/snpolisher/Ps.performance.txt.gz` | `ps-classification` | The same metrics with each probe set's class (`ConversionType`), whether it is the best probe set of its SNP (`BestProbeset`) and whether it is recommended (`BestandRecommended`). Less APT's time line (below) |
 | `qc/snpolisher/<class>.ps` | `ps-classification` | For each class, the probe sets of that class that are their SNP's best probe set: `PolyHighResolution`, `NoMinorHom`, `MonoHighResolution`, `Hemizygous`, `OffTargetVariant` (`OTV` in `ConversionType`), `CallRateBelowThreshold` and `Other` |
-| `qc/snpolisher/Recommended.ps` | `ps-classification` | The probe sets of the recommended classes (`PolyHighResolution`, `NoMinorHom`, `MonoHighResolution` and `Hemizygous`), which `otv-caller` reads |
-| `qc/snpolisher/OTV.keep.ps` | `otv-caller` | The probe sets `apt-format-result` writes to the VCF, one record each |
-| `qc/snpolisher/OTV.remove.ps` | `otv-caller` | The recommended probe sets it removes |
+| `qc/snpolisher/Recommended.ps` | `ps-classification` | The probe sets of the recommended classes (`PolyHighResolution`, `NoMinorHom`, `MonoHighResolution` and `Hemizygous`). On the default route `apt-format-result` writes these probe sets to the VCF, one record each; on the legacy route `otv-caller` reads them |
+| `qc/snpolisher/OTV.keep.ps` | `otv-caller` | Legacy route only (`qc.legacy_otv_export: true`): the probe sets `apt-format-result` writes to the VCF, one record each |
+| `qc/snpolisher/OTV.remove.ps` | `otv-caller` | Legacy route only: the recommended probe sets it removes |
 | `qc/liftover/reject.vcf.gz` | `bcftools +liftover` | The records of the hg19 VCF that cannot be lifted to hg38, as the plugin's `--reject` option writes them: at their hg19 positions, with `chr` names. The plugin in the pinned image gives no reason |
 
 The APT report and the two metric tables begin with APT's `#%` header lines.

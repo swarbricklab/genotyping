@@ -23,6 +23,8 @@ def record_sources(w):
         sources.update(
             {stage + "_" + name: path for name, path in apt_library(xml).items()}
         )
+    if config["refs"]["apt"].get("discrepancies"):
+        sources["independent_discrepancies"] = config["refs"]["apt"]["discrepancies"]
     for chrom, path in zip(GRCH38_CHR_ORDER, rules.prepare_hg38.input.src):
         sources["hg38_chromosome_" + chrom] = path
     return sources

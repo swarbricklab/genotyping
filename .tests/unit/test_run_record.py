@@ -28,8 +28,14 @@ def test_run_identity_and_library(tmp_path):
     assert identity({"a": 0, "b": 1}) == identity({"b": 1, "a": 0})
     assert identity(["01", "02"]) != identity(["02", "01"])
     xml = tmp_path / "args.xml"
-    xml.write_text('<Parameters><Parameter name="cdf-file" currentValue="kit.cdf"/></Parameters>')
-    assert library_files(xml) == {"cdf-file": str(tmp_path / "kit.cdf")}
+    xml.write_text(
+        '<Parameters><Parameter name="cdf-file" currentValue="kit.cdf"/>'
+        '<Parameter name="probeset-ids" currentValue="step1.ps"/></Parameters>'
+    )
+    assert library_files(xml) == {
+        "cdf-file": str(tmp_path / "kit.cdf"),
+        "probeset-ids": str(tmp_path / "step1.ps"),
+    }
 
 
 def test_version_comes_from_this_executable(tmp_path):

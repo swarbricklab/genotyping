@@ -14,6 +14,12 @@ def record_sources(w):
     sources.update(apt_library(sources["apt_arguments"]))
     if config["refs"]["apt"].get("discrepancies"):
         sources["independent_discrepancies"] = config["refs"]["apt"]["discrepancies"]
+    for stage in ["dqc", "step1"]:
+        xml = config["refs"]["apt"][stage + "_arg_file"]
+        sources[stage + "_arguments"] = xml
+        sources.update(
+            {stage + "_" + name: path for name, path in apt_library(xml).items()}
+        )
     for chrom, path in zip(GRCH38_CHR_ORDER, rules.prepare_hg38.input.src):
         sources["hg38_chromosome_" + chrom] = path
     return sources
@@ -88,6 +94,7 @@ rule write_run_record:
         qc_tables=[
             rules.collect_array_calls.output.table,
             rules.collect_arrays.output.table,
+            rules.collect_arrays.output.plates,
             rules.collect_probesets.output.table,
             rules.collect_probe_alleles.output.table,
         ],

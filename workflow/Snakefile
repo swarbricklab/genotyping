@@ -87,6 +87,7 @@ apt_image_file = [apt_container] if "://" not in apt_container else []
 
 include: "rules/prep.smk"
 include: "rules/apt.smk"
+include: "rules/early_qc.smk"
 include: "rules/bcftools.smk"
 include: "rules/qc.smk"
 include: "rules/psam.smk"

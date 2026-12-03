@@ -206,6 +206,12 @@ def collect(job):
     # Only what is read when the run starts. The options the rules pass to
     # the tools are fixed in the rules, and the commit names them.
     parameters = {"export_probe_list": params.export_list, "keep_summaries_and_models": params.keep_models}
+    xml = inp.source_files[list(params.input_names).index("apt_arguments")]
+    thresholds = {
+        p.get("currentValue") for p in ElementTree.parse(xml).iter("Parameter")
+        if p.get("name") == "brlmmp-MS" and p.get("currentValue")
+    }
+    parameters["brlmmp_MS"] = sorted(thresholds)
     record = {"module": "genotyping", "units_version": 1, "tools": tools, "parameters": parameters, "inputs": inputs}
     record["run_id"] = identity(record)[:16]
     # The commit is read here, when the record is written, and is not a

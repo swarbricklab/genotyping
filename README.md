@@ -78,15 +78,9 @@ The run ID is a digest of the module and units version, inputs, tools and parame
 
 ## Call evidence
 
-The workflow also keeps the matrices behind each call: the calls, their confidences, the signal summaries and the cluster models.
-Two steps write them, and each step's files go in their own folder under `qc/`, under the tool's own names:
+The default export takes the native classifier's `Recommended.ps` straight to `apt-format-result`, reading the original APT batch. `qc/apt/AxiomGT1.calls.txt.gz` and `AxiomGT1.confidences.txt.gz` retain every fitted probe, including no-calls. Join each VCF record to its probe ID and use the CEL-to-array map for its sample column. The selected XML sets the confidence cutoff.
 
-- the calling step, `apt-genotype-axiom`, calls every probe set on every array (`qc/apt/`);
-- the OTV step, `otv-caller` from SNPolisher, calls the probe sets of `Recommended.ps` again from the calling step's results and keeps those it does not remove (`qc/otv_caller/`).
-
-`apt-format-result` writes the VCFs' genotypes from the calling step's results: `otv-caller` does not write its calls back to them (its `--update-blob` is off), and the workflow passes on only its keep list.
-So the confidence of a genotype in the VCFs is the calling step's, and the OTV step's matrices are a second view of the same probe sets.
-`qc/array_calls.genotyping.tsv.gz` lists every call the OTV step gives otherwise (below).
+For a historical comparison, `qc.legacy_otv_export: true` recalls the recommended probes, keeps the OTV text matrices and supplies their keep list to the exporter. The binary genotypes still come from the original APT fit. The OTV-only entries in the tables below, including `qc/array_calls.genotyping.tsv.gz`, belong to that mode.
 
 In the calls, confidences and signal summaries, each row is a probe set (one row per allele in the summaries), with its id in the first column, and each column is an array, headed by its CEL file name in the order of the header row.
 The cluster models and the BIC have one row per probe set and no column per array.

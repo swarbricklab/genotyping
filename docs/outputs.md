@@ -79,7 +79,7 @@ The calling step runs after the QC gates (see [Sample QC](run.md#sample-qc-axiom
 
 In the calls, confidences and signal summaries, each row is a probe set (one row per allele in the summaries), with its id in the first column, and each column is an array, headed by its CEL file name in the order of the header row.
 The cluster models and the BIC have one row per probe set and no column per array.
-The sample sheet links a CEL file name (the file name of `cel_files`) to the array's id (`donor`), which names its column in the VCFs.
+The sample sheet links a CEL file name (the file name of `cel_files`) to the array's id (`sample_id`), which names its column in the VCFs.
 Each text matrix begins with the tool's `#%` header lines and is gzipped.
 The matrices are large: on 360 arrays the calling step's confidences are 2.4 GB of text and the OTV step's signal summaries 6.0 GB, and gzip takes the first to a tenth of that and the second to a half.
 

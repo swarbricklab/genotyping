@@ -15,6 +15,8 @@ deps:
 
 # Container images
 containers:
+  # Required when the calling image lacks apt-geno-qc-axiom.
+  dish_qc: "containers/apt-2.12.0.sif"
   # Image providing APT and SNPolisher. There is no public APT image (it is
   # proprietary), so build it locally before running the test:
   #

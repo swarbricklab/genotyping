@@ -26,6 +26,7 @@ for xml in resources/axiom/Axiom_UKB_WCSG.r5.apt-geno-qc.AxiomQC1.xml resources/
     fi
 done
 mkdir -p containers
+[[ -e containers/apt-2.12.0.sif ]] || touch containers/apt-2.12.0.sif
 [[ -e containers/apt-2.10.0.sif ]] || touch containers/apt-2.10.0.sif
 python - <<'PLACEHOLDERS'
 import csv

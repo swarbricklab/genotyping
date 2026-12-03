@@ -41,13 +41,6 @@ import csv
 from collections import namedtuple
 from pathlib import Path
 
-# The columns that can hold each array's id, looked up here and nowhere else.
-# The column is named sample_id. A sheet written before that name calls it
-# donor, and it is read as before. A sheet may hold both while it moves from
-# one name to the other: the ids are read from sample_id, and donor must give
-# the same id on every row.
-ARRAY_ID_COLUMNS = ("sample_id", "donor")
-NO_ID_COLUMN = "there is no 'sample_id' column, nor 'donor', its earlier name"
 CEL_COLUMN = "cel_files"
 # The words pandas' read_csv reads as a missing value by default, less the
 # empty string: the list MISSING_WORDS of check_qc_tables.py, which a unit test
@@ -89,18 +82,13 @@ def plink_id(array_id):
     return array_id.replace("-", "_")
 
 
-def id_columns(header):
-    """Return the id columns the header holds, the one the ids are read from first."""
-    return [name for name in ARRAY_ID_COLUMNS if name in header]
-
-
 def read_sheet(path):
     """Return one Array per row of the sample sheet at `path`, in sheet order.
 
     Raises SheetError with one line per problem: a missing or repeated column,
     a row with more fields than the header, an empty id or path, whitespace in
-    an id or a CEL file name, an id that pandas reads as a missing value, a
-    row whose sample_id and donor differ, or a CEL path, CEL file name, array
+    an id or a CEL file name, an id that pandas reads as a missing value, or
+    a CEL path, CEL file name, array
     id or PLINK id that two rows share. A sheet that is not UTF-8 text or not
     CSV raises SheetError too.
     """
@@ -123,21 +111,21 @@ def read_sheet(path):
     if header is None:
         raise SheetError(f"The sample sheet {path} is empty.")
 
-    id_names = id_columns(header)
-    problems = [] if id_names else [NO_ID_COLUMN]
-    for name in id_names + [CEL_COLUMN]:
+    id_name = "sample_id"
+    problems = []
+    for name in (id_name, CEL_COLUMN):
         if name not in header:
-            problems.append(f"there is no '{name}' column")
+            problem = f"there is no '{name}' column"
+            if name == id_name and "donor" in header:
+                # Sheets written before the array became the unit named it donor.
+                problem += ": rename the 'donor' column to 'sample_id' and give each CEL file its own id"
+            problems.append(problem)
         elif header.count(name) > 1:
             problems.append(f"the '{name}' column appears {header.count(name)} times")
     if problems:
         raise SheetError(_message(path, problems))
 
-    # Messages name the column the ids are read from. A second id column is
-    # read only to check that it gives every row the same id.
-    id_name, *other_names = id_names
     id_index = header.index(id_name)
-    other_indexes = [(name, header.index(name)) for name in other_names]
     cel_index = header.index(CEL_COLUMN)
     arrays = []
     lines = []
@@ -151,12 +139,6 @@ def read_sheet(path):
         fields = fields + [""] * (len(header) - len(fields))
         array = _array(fields[id_index], fields[cel_index])
         found = _row_problems(array, id_name)
-        found += [
-            f"'{id_name}' is {fields[id_index]!r} but '{name}' is {fields[index]!r}; "
-            "a sheet with both columns must give the same id in each"
-            for name, index in other_indexes
-            if fields[index] != fields[id_index]
-        ]
         problems += [f"line {line}: {problem}" for problem in found]
         if not found:
             arrays.append(array)

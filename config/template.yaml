@@ -71,6 +71,10 @@ refs:
     dqc_arg_file: "resources/axiom/Axiom_UKB_WCSG.r5.apt-geno-qc.AxiomQC1.xml"
     step1_arg_file: "resources/axiom/Axiom_UKB_WCSG_SNPSpecificPriors_Step1.r5.apt-genotype-axiom.AxiomGT1.apt2.xml"
     step2_arg_file: "resources/axiom/Axiom_UKB_WCSG_SNPSpecificPriors_Step2.r5.apt-genotype-axiom.AxiomGT1.apt2.xml"
+    # Optional: a TSV of alleles that an independent screen flagged, with the
+    # columns probeset_id, chrom, pos, ref and alt (GRCh38). Matching rows of
+    # qc/probeset_alleles.genotyping.tsv.gz are marked in independent_discrepancy.
+    # discrepancies: "config/genotyping/independent_discrepancies.tsv"
 
 # Quality control (Axiom Best Practices thresholds)
 qc:

@@ -46,6 +46,12 @@ properties:
           dqc_arg_file: {type: string, description: apt-geno-qc-axiom Dish QC argument XML.}
           step1_arg_file: {type: string, description: SNP-specific-priors Step1 argument XML (call-rate QC pass).}
           step2_arg_file: {type: string, description: SNP-specific-priors Step2 argument XML (final genotyping).}
+          discrepancies:
+            type: string
+            description: >-
+              Optional TSV of alleles that an independent screen flagged, with
+              the columns probeset_id, chrom, pos, ref and alt (GRCh38). The
+              probe allele table marks matching rows in independent_discrepancy.
         required: [arg_file, ps2snp, annotation, special_snps, dqc_arg_file, step1_arg_file, step2_arg_file]
     required: [genomes, apt]
   qc:

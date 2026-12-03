@@ -7,7 +7,7 @@ rule format_vcf:
     input:
         vcf=rules.make_vcf.output.vcf_file,
         donors=rules.map_donors.output.mapping,
-        report=rules.apt.output.apt_report,
+        report=qc_dir / "apt/AxiomGT1.report.txt",
         ploidy=scripts_dir / "measured_ploidy.awk",
         intxy_map=rules.prepare_chromosome_maps.output.intxy_map,
         int_fai_hg19=rules.prepare_int_fai.output.int_fai,

@@ -5,7 +5,7 @@ set -eu
 mkdir -p resources/genomes/hg19 resources/liftover resources/axiom resources/genomes/GRCh38
 touch resources/genomes/hg19/hg19.fa.gz \
       resources/liftover/hg19ToHg38.over.chain.gz \
-      resources/axiom/Axiom_UKB_WCSG.r5.apt-genotype-axiom.AxiomCN_GT1.apt2.xml \
+      resources/axiom/Axiom_UKB_WCSG_SNPSpecificPriors_Step2.r5.apt-genotype-axiom.AxiomGT1.apt2.xml \
       resources/axiom/Axiom_UKB_WCSG.r5.ps2snp_map.ps \
       resources/axiom/Axiom_UKB_WCSG.na35.annot.db
 # GRCh38 is consumed via expand() over a fixed 25-chromosome list; all must exist.
@@ -15,7 +15,7 @@ done
 echo "placeholders touched"
 
 # Inputs whose identities are recorded in run.json. Never replace a real file.
-xml=resources/axiom/Axiom_UKB_WCSG.r5.apt-genotype-axiom.AxiomCN_GT1.apt2.xml
+xml=resources/axiom/Axiom_UKB_WCSG_SNPSpecificPriors_Step2.r5.apt-genotype-axiom.AxiomGT1.apt2.xml
 if [[ ! -s "$xml" ]]; then
     echo '<Parameters><Parameter name="cdf-file" currentValue="ci.cdf"/></Parameters>' > "$xml"
     touch resources/axiom/ci.cdf

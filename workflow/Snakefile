@@ -1,8 +1,6 @@
 import importlib.util
 import sys
 from pathlib import Path
-import pandas as pd
-import numpy as np
 from snakemake.exceptions import WorkflowError
 from snakemake.utils import min_version, validate
 

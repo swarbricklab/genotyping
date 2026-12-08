@@ -264,6 +264,85 @@ def test_missing_value_word_fails_in_every_type_of_column(tmp_path, name):
     assert f"{name} must not hold a missing-value word" in found[0]
 
 
+def pairs_with_a_bool_column(tmp_path):
+    """The pair table with a bool column, same_plate, and a dictionary that lists it."""
+    dictionary = read(DICTIONARY)
+    like = next(row for row in dictionary if row[1] == "plate_id_2")
+    dictionary.append([like[0], "same_plate", "", "bool"] + like[4:])
+    rows = read(PAIRS)
+    first, second = column(rows, "plate_id_1"), column(rows, "plate_id_2")
+    rows[0].append("same_plate")
+    for row in rows[1:]:
+        row.append("true" if row[first] == row[second] else "false")
+    return rows, write(tmp_path / DICTIONARY.name, dictionary)
+
+
+def test_table_with_a_bool_column_passes(tmp_path):
+    rows, dictionary = pairs_with_a_bool_column(tmp_path)
+    assert failures([write(tmp_path / PAIRS.name, rows)], dictionary) == []
+
+
+@pytest.mark.parametrize(
+    "name, kind, value",
+    [
+        ("n_sites", "int", "many"),
+        ("n_sites", "int", "3.5"),
+        ("n_sites", "int", "007"),
+        ("n_sites", "int", "+3"),
+        ("share_discordant", "float", "inf"),
+        ("share_discordant", "float", "half"),
+        ("share_discordant", "float", "0,5"),
+        ("share_discordant", "float", " 0.5"),
+        ("same_plate", "bool", "True"),
+        ("same_plate", "bool", "1"),
+        ("same_plate", "bool", "yes"),
+    ],
+)
+def test_value_of_another_type_fails(tmp_path, name, kind, value):
+    rows, dictionary = pairs_with_a_bool_column(tmp_path)
+    rows[1][column(rows, name)] = value
+    found = failures([write(tmp_path / PAIRS.name, rows)], dictionary)
+    assert len(found) == 1
+    assert f"{name} is of type {kind} and must hold" in found[0]
+    assert f"1 of 4 rows break it, first at line 2 ({value})" in found[0]
+
+
+@pytest.mark.parametrize(
+    "name, value",
+    [
+        ("n_sites", "0"),
+        ("n_sites", "-4"),
+        ("share_discordant", "3"),
+        ("share_discordant", "-0.5"),
+        ("share_discordant", ".5"),
+        ("share_discordant", "1e-05"),
+        ("share_discordant", "2.5E+3"),
+        ("share_discordant", ""),
+        ("same_plate", ""),
+    ],
+)
+def test_value_of_the_declared_type_passes(tmp_path, name, value):
+    rows, dictionary = pairs_with_a_bool_column(tmp_path)
+    rows[1][column(rows, name)] = value
+    assert failures([write(tmp_path / PAIRS.name, rows)], dictionary) == []
+
+
+def test_raw_column_of_a_number_type_keeps_the_tools_na(tmp_path):
+    # A _raw column copies a tool's value, so NA stays, and any other word fails.
+    dictionary = read(DICTIONARY)
+    for row in dictionary:
+        if row[1] == "n_sites":
+            row[1] = "n_sites_raw"
+    dictionary = write(tmp_path / DICTIONARY.name, dictionary)
+    rows = read(PAIRS)
+    rows[0][column(rows, "n_sites")] = "n_sites_raw"
+    rows[1][column(rows, "n_sites_raw")] = "NA"
+    assert failures([write(tmp_path / PAIRS.name, rows)], dictionary) == []
+    rows[1][column(rows, "n_sites_raw")] = "many"
+    found = failures([write(tmp_path / PAIRS.name, rows)], dictionary)
+    assert len(found) == 1 and "n_sites_raw is of type int" in found[0]
+
+
 def test_failure_counts_the_rows_and_names_the_first(tmp_path):
     rows = read(PAIRS)
     rows[2][column(rows, "n_sites")] = "nan"

@@ -47,6 +47,7 @@ Keys with a default, which a config file may leave out:
 | Key | Default | Meaning |
 |-----|---------|---------|
 | `qc.keep_summaries_and_models` | `true` | Keep the signal summaries and cluster models of the calling step and of the OTV step under `qc/` (see [Call evidence](../README.md#call-evidence)). With `false`, only their calls and confidences are kept |
+| `refs.apt.discrepancies` | unset | A TSV of alleles that a screen made outside this workflow flagged, with the columns `probeset_id`, `chrom`, `pos`, `ref` and `alt` on GRCh38. `qc/probeset_alleles.genotyping.tsv.gz` marks each matching row `flagged` in its `independent_discrepancy` column; without the key the column is empty. No genotype is changed. |
 
 ### Sample sheet
 

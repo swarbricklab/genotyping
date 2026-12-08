@@ -127,6 +127,9 @@ rule write_run_record:
             "exclude_failing_call_rate": _exclude_failing_call_rate,
             "exclude_failing_plates": _exclude_failing_plates,
         },
+        # A parameter, not an input: a new checkout of the module changes the
+        # file's time, which would make an input rerun the rule.
+        dictionary=scripts_dir.parent / "schemas" / "qc_columns.tsv",
         bcf_image=record_bcf_image,
         lift_image=workflow.get_rule("liftover").container_img,
         sam_image=workflow.get_rule("prepare_hg19").container_img,

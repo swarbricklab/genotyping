@@ -81,7 +81,14 @@ rule ps_classification:
         console=logs / "ps_classification/console.log",
     container:
         apt_container
+    params:
+        # Read when the job starts: rules/qc.smk, which lists the classes, is
+        # included after this file.
+        classes=lambda w: PS_CLASSES,
     shell:
+        # The classifier writes a class list only for a class with members, so
+        # a list with no probe set is written here for a class it leaves out:
+        # every list is kept under qc/, and a rule may name one as its input.
         """
         ps-classification --species-type human \
             --metrics-file {input.metrics} \
@@ -90,6 +97,9 @@ rule ps_classification:
             --log-file {log.ps} \
             --console-add-neg-select WARNING,summary,debug \
             >{log.console} 2>&1
+        for ps_class in {params.classes}; do
+            test -e {output.class_dir}/$ps_class.ps || echo probeset_id >{output.class_dir}/$ps_class.ps
+        done
         """
 
 

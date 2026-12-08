@@ -188,10 +188,9 @@ def collect(job):
         tables[Path(path).name] = table_facts(path)
     for label, path in (("psam", inp.psam), ("id_map", inp.id_map)):
         tables[label] = {"file_sha256": file_sha256(path)}
-    parameters = {"dual_channel_normalization": True, "species_type": "human",
-                  "classification_cohort": "all_submitted_arrays",
-                  "export_call_source": "apt-genotype-axiom",
-                  "export_probe_list": "OTV.keep.ps", "keep_summaries_and_models": params.keep_models}
+    # Only what is read when the run starts. The options the rules pass to
+    # the tools are fixed in the rules, and the commit names them.
+    parameters = {"keep_summaries_and_models": params.keep_models}
     record = {"module": "genotyping", "units_version": 1, "tools": tools, "parameters": parameters, "inputs": inputs}
     record["run_id"] = identity(record)[:16]
     # The commit is read here, when the record is written, and is not a

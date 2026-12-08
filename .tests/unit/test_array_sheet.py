@@ -102,6 +102,22 @@ def test_psam_writer_stops_on_a_reported_array_missing_from_the_map(tmp_path):
         run_make_psam(tmp_path, sample_map, DATA / "apt" / "AxiomGT1.report.txt")
 
 
+def test_psam_writer_keeps_a_cel_file_name_that_holds_a_hash(tmp_path):
+    report = tmp_path / "AxiomGT1.report.txt"
+    report.write_text(
+        "#%guid=00000000-0000-0000-0000-000000000000\n"
+        "cel_files\tcomputed_gender\tcall_rate\n"
+        "P#1_A01.CEL\tfemale\t99.5\n"
+        "P#1_A02.CEL\tmale\t99.1\n"
+    )
+    sample_map = tmp_path / "sample_map.txt"
+    sample_map.write_text("P#1_A01.CEL\tA1\nP#1_A02.CEL\tA2\n")
+    psam, id_map = run_make_psam(tmp_path, sample_map, report)
+
+    assert psam.splitlines()[1:] == ["0\tA1\t0\t0\t2\tNONE", "0\tA2\t0\t0\t1\tNONE"]
+    assert id_map == "A1\tA1\nA2\tA2\n"
+
+
 @pytest.mark.parametrize("array_id", ["0123", "+7", "1.50", "1e5"])
 def test_an_id_that_reads_as_a_number_keeps_its_spelling(tmp_path, array_id):
     path = sheet(tmp_path, f"donor,cel_files\n{array_id},c/1.CEL\n2,c/2.CEL\n")

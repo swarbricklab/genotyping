@@ -75,6 +75,8 @@ Here 'UKB' refers to the [UK Biobank Array](https://www.thermofisher.com/order/c
 
 Use a distinct `sample_id` for each CEL. A separate `donor_id` may identify the donor across arrays.
 
+Give each id three or more characters if the arrays go on to the imputation module: the `bcftools +fill-tags -S` step it runs cannot read a sample name of one or two characters, and that module stops there with a message that names the ids.
+
 Each array's id reaches the outputs as follows:
 - the VCF files name the array's sample by its id as written;
 - the `.psam` gives it as the individual id (`IID`) with each `-` written as `_`, so `A-1` becomes `A_1`;

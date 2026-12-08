@@ -27,7 +27,15 @@ sample_map_df = pd.read_csv(sample_map_file, sep='\t', header=None, names=['cel_
 logger.debug(sample_map_df)
 
 logger.info("Loading AxiomGT1.report.txt")
-apt_report_df = pd.read_csv(apt_report_file, sep='\t', comment="#")
+# The report opens with lines that start with '#'. Only those are skipped: a
+# '#' inside a row, such as one in a CEL file name, is part of the value.
+with open(apt_report_file) as report:
+    header_lines = 0
+    for line in report:
+        if not line.startswith("#"):
+            break
+        header_lines += 1
+apt_report_df = pd.read_csv(apt_report_file, sep='\t', skiprows=header_lines)
 apt_report_df=apt_report_df[['cel_files','computed_gender']]
 logger.debug(apt_report_df)
 

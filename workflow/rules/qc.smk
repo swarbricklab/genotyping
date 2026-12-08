@@ -21,8 +21,18 @@ _exclude_failing_call_rate = _qc.get("exclude_failing_call_rate", True)
 
 
 def _read_apt_report(path, metric_col):
-    """An APT report is a TSV with leading '#'-comment lines, keyed on cel_files."""
-    df = pd.read_csv(path, sep="\t", comment="#")
+    """An APT report is a TSV with leading '#'-comment lines, keyed on cel_files.
+
+    Only the leading lines that start with '#' are skipped: a '#' inside a
+    row, such as one in a CEL file name, is part of the value.
+    """
+    with open(path) as report:
+        header_lines = 0
+        for line in report:
+            if not line.startswith("#"):
+                break
+            header_lines += 1
+    df = pd.read_csv(path, sep="\t", skiprows=header_lines)
     return df[["cel_files", metric_col]].copy()
 
 

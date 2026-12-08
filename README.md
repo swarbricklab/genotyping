@@ -99,14 +99,14 @@ This section records the provenance a citing manuscript needs. Full citations, w
 
 | Tool | Version | Container | Role |
 |---|---|---|---|
-| Analysis Power Tools (APT) | `apt-genotype-axiom` **2.10.0** (calling step; the manuscript version) | built from [`containers/apt/`](containers/apt/README.md) | genotype calling, metrics, classification, OTV, VCF export |
+| Analysis Power Tools (APT) | **2.12.0** (needed for `apt-geno-qc-axiom` Dish QC; the manuscript used 2.10.0 with v1.x) | built from [`containers/apt/`](containers/apt/README.md) | genotype calling, metrics, classification, OTV, VCF export |
 | SNPolisher | bundled in the APT image | as above | probeset classification |
 | bcftools | 1.21 | `quay.io/biocontainers/bcftools:1.21--h8b25389_0` | VCF formatting |
 | bcftools `+liftover` | bcftools 1.18 + [liftover plugin](https://github.com/freeseek/score) | `yangyxt/bcftools_liftover:1.18` | hg19 → hg38 liftover |
 | samtools | 1.21 | `quay.io/biocontainers/samtools:1.21--h50ea8bc_0` | FASTA indexing |
 | Snakemake | 7.32.4 | conda ([`env/snakemake_7.32.4.yaml`](env/snakemake_7.32.4.yaml)) | workflow engine |
 
-See [containers/apt/README.md](containers/apt/README.md#versions) for how to build the container, including pinning the manuscript's APT 2.10.0.
+See [containers/apt/README.md](containers/apt/README.md#versions) for how to build the container. To reproduce the manuscript's results exactly, use release `v1.0.0` with APT 2.10.0.
 
 ### Reference data
 

@@ -42,7 +42,11 @@ comes from.
 
 The default is 2.12.0, the current release.
 
-**The manuscript run used APT 2.10.0, and it is still downloadable** — Thermo
+The workflow needs **2.12.0 or later**: the sample-QC front end uses
+`apt-geno-qc-axiom`, which 2.10.x lacks.
+
+**The manuscript run used APT 2.10.0 with release `v1.0.0`, and it is still
+downloadable** (use it only with `v1.x`) — Thermo
 Fisher keeps older releases at a different path from the current one, so the URL
 is not a predictable function of the version. `prep.sh` knows the URL and
 checksum for both 2.12.0 and 2.10.0:

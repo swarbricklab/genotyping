@@ -111,6 +111,17 @@ rule write_run_record:
         executables=list(record_logs),
         apt_image=apt_container,
         keep_models=keep_summaries_and_models,
+        # The sample QC gates (rules/qc.smk): they decide which arrays the
+        # calling step fits.
+        qc_gates={
+            "dqc_threshold": float(_dqc_threshold),
+            "call_rate_threshold": float(_cr_threshold),
+            "plate_call_rate_threshold": float(_plate_cr_threshold),
+            "plate_pass_rate_threshold": float(_plate_pass_threshold),
+            "exclude_failing_dqc": _exclude_failing_dqc,
+            "exclude_failing_call_rate": _exclude_failing_call_rate,
+            "exclude_failing_plates": _exclude_failing_plates,
+        },
         bcf_image=record_bcf_image,
         lift_image=workflow.get_rule("liftover").container_img,
         sam_image=workflow.get_rule("prepare_hg19").container_img,

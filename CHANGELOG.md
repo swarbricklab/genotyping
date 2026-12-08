@@ -1,0 +1,44 @@
+# Changelog
+
+This project follows [Semantic Versioning](https://semver.org/). For a workflow,
+a **major** version changes the config interface, the required tool versions,
+or the default calls; results are only comparable within a major version.
+
+## [2.0.0] — unreleased
+
+Adopts the full Axiom Best-Practices sample-QC front-end (#26), so this workflow
+can serve as the shared CEL→genotypes foundation for genotyping, imputation and
+CNA profiling. **To reproduce the published (manuscript) results, use `v1.0.0`.**
+
+### Breaking
+
+- **Config:** four new required `refs.apt` keys — `special_snps`,
+  `dqc_arg_file`, `step1_arg_file`, `step2_arg_file`. A v1 config fails schema
+  validation at startup until they are added (see `config/template.yaml`).
+  `./prep.sh --what resources` fetches the extra array files (18 in total).
+- **APT 2.12.0 or later is required.** Dish QC uses `apt-geno-qc-axiom`, which
+  APT 2.10.x lacks.
+- **Default calls change.** Samples failing Dish QC (< 0.82) or QC call rate
+  (< 97%) are now dropped before genotyping, and final calling uses the Step2
+  SNP-specific-priors arg file instead of `AxiomCN_GT1`. On the 20 GSE224950
+  test lines this calls ~55k more probesets in common with the depositors'
+  VCFs than single-pass calling, at 99.46–99.80% concordance with their calls.
+
+### Added
+
+- Sample-QC front-end (`workflow/rules/qc.smk`): Dish QC → call-rate QC →
+  plate QC (advisory by default), with thresholds in an optional `qc:` block.
+  Per-sample summaries are written to `<results>/qc/`.
+- chrY and chrMT genotype calls (previously none were emitted). The `hg19` VCF
+  gains an `MT` contig.
+- `ps_metrics` runs with `--special-snps --do-pHW --use-ssp`, as in Best
+  Practices.
+- Test set expanded from 4 to all 20 GSE224950 lines.
+
+## [1.0.0] — 2026-09-23
+
+First public release; the version used for the published results. Calls with
+APT 2.10.0 and the `AxiomCN_GT1` arg file, without a sample-QC front-end.
+
+[2.0.0]: https://github.com/swarbricklab/genotyping/compare/v1.0.0...v2.0.0
+[1.0.0]: https://github.com/swarbricklab/genotyping/releases/tag/v1.0.0

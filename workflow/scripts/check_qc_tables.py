@@ -55,6 +55,11 @@ Each table is checked for these points, and each fault gives one line:
     nan, None and the others in MISSING_WORDS).
 11. Category values: where the dictionary lists values for a category column,
     each value is one of them or empty.
+12. Types: a value of a column of type int, float or bool is of that type, or
+    empty. An int is an integer written as in point 7. A float is a decimal
+    number that may have an exponent, such as 0.25, 3 or 1e-05, so inf and nan
+    are faults. A bool is true or false, in lower case. A missing-value word is
+    left to point 10, so a column whose name ends in _raw may keep one.
 
 A row with the wrong number of fields is left out of the other row checks, a
 row with an empty key part is left out of checks 6 to 9, and a row whose int
@@ -118,6 +123,17 @@ MISSING_WORDS = (
 TABLE_NAME = re.compile(r"[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?")
 KEY_POSITION = re.compile(r"[1-9][0-9]*")
 INTEGER = re.compile(r"0|-?[1-9][0-9]*")
+FLOAT = re.compile(r"-?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?")
+# For each type that has a written form: the test of one value, and the words
+# that describe the form in a fault line.
+VALUE_FORMS = {
+    "int": (
+        INTEGER.fullmatch,
+        "an integer, written with no plus sign, space or leading zero",
+    ),
+    "float": (FLOAT.fullmatch, "a decimal number, which may have an exponent"),
+    "bool": (("true", "false").__contains__, "true or false"),
+}
 WINDOWS_LINE_ENDS = (
     "every line must end in a line feed alone; the header ends in a carriage "
     "return and a line feed, as Windows writes a line"
@@ -354,6 +370,15 @@ def _check_table(tables, path):
         if c in declared and declared[c].get("values")
     }
 
+    # An int key column has its own rule below, with the row order check.
+    typed = {
+        c: VALUE_FORMS[declared[c]["type"]]
+        for c in index
+        if c in declared
+        and declared[c]["type"] in VALUE_FORMS
+        and not (c in key and declared[c]["type"] == "int")
+    }
+
     width = _Rule(f"every row must have the {len(header)} fields of the header")
     line_end = _Rule("every line must end in a line feed alone")
     empty_key = _Rule("no key value may be empty")
@@ -379,6 +404,14 @@ def _check_table(tables, path):
         for c, words in allowed.items()
     }
 
+    type_rules = {
+        c: _Rule(
+            f"{c} is of type {declared[c]['type']} and must hold {words}, or be empty"
+        )
+        for c, (_, words) in typed.items()
+    }
+    typed_cells = [(index[c], typed[c][0], type_rules[c]) for c in typed]
+
     n_rows = 0
     seen = set()
     previous = None
@@ -401,6 +434,11 @@ def _check_table(tables, path):
                 and not (c in na_rules and value in MISSING_WORDS)
             ):
                 value_rules[c].add(f"line {number} ({value})")
+        for i, has_form, rule in typed_cells:
+            value = fields[i]
+            # A missing-value word is reported above, or allowed in a _raw column.
+            if value and not has_form(value) and value not in MISSING_WORDS:
+                rule.add(f"line {number} ({value})")
         if not check_key:
             continue
         values = tuple(fields[index[c]] for c in key)
@@ -428,7 +466,7 @@ def _check_table(tables, path):
 
     rules = [width, line_end, empty_key, repeated_key, not_integer, order]
     rules += list(pair_rules.values()) + list(na_rules.values())
-    rules += list(value_rules.values())
+    rules += list(value_rules.values()) + list(type_rules.values())
     failures.extend(r.failure(path, n_rows) for r in rules if r.n)
     return failures
 

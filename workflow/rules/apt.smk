@@ -149,6 +149,10 @@ rule finalize_snp_list:
     input:
         otv_keep=out_dir / "otv_caller/OTV.keep.ps",
         recommended=out_dir / "ps_classification/Recommended.ps",
+        # Recommended.ps lives inside this temp() directory; declaring it here
+        # keeps Snakemake from deleting the directory (and the file with it)
+        # as soon as otv_caller, its only other consumer, finishes.
+        class_dir=out_dir / "ps_classification/",
         special_snps=config["refs"]["apt"]["special_snps"],
     output:
         snp_list=temp(out_dir / "otv_caller/export.snp-list.ps"),

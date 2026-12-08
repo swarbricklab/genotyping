@@ -4,7 +4,6 @@ import gzip
 import hashlib
 import json
 import re
-import subprocess
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -39,13 +38,46 @@ def library_files(xml):
     return files
 
 
+def module_dir(scriptdir):
+    """The module's folder, given the folder Snakemake names for this script.
+
+    Snakemake gives it as written in the rule file, workflow/rules/../scripts,
+    so the path is resolved before its parents are taken.
+    """
+    return Path(scriptdir).resolve().parent.parent
+
+
 def revision(module_dir):
+    """The commit at HEAD of the module's own checkout, or None.
+
+    Read from the checkout's .git, without the git program: the rule that
+    writes the record runs in an environment that need not have it. A module
+    pinned as a submodule, and a worktree, have a .git file that names the
+    folder to read.
+    """
+    root = Path(module_dir).resolve()
+    git_dir = root / ".git"
     try:
-        top = subprocess.check_output(["git", "-C", str(module_dir), "rev-parse", "--show-toplevel"],
-                                      stderr=subprocess.DEVNULL, text=True).strip()
-        if Path(top).resolve() == Path(module_dir).resolve():
-            return subprocess.check_output(["git", "-C", top, "rev-parse", "HEAD"], text=True).strip()
-    except (OSError, subprocess.CalledProcessError):
+        if git_dir.is_file():
+            pointer = git_dir.read_text().strip()
+            if not pointer.startswith("gitdir:"):
+                return None
+            git_dir = (root / pointer.split(":", 1)[1].strip()).resolve()
+        head = (git_dir / "HEAD").read_text().strip()
+        if not head.startswith("ref:"):
+            return head
+        ref = head.split(":", 1)[1].strip()
+        # A worktree keeps its branches in the checkout it was added from.
+        shared = git_dir / "commondir"
+        common = (git_dir / shared.read_text().strip()).resolve() if shared.is_file() else git_dir
+        for home in (git_dir, common):
+            if (home / ref).is_file():
+                return (home / ref).read_text().strip()
+        for line in (common / "packed-refs").read_text().splitlines():
+            commit, _, name = line.partition(" ")
+            if name == ref:
+                return commit
+    except OSError:
         pass
     return None
 
@@ -146,7 +178,10 @@ def collect(job):
                   "export_probe_list": "OTV.keep.ps", "keep_summaries_and_models": params.keep_models}
     record = {"module": "genotyping", "units_version": 1, "tools": tools, "parameters": parameters, "inputs": inputs}
     record["run_id"] = identity(record)[:16]
-    record.update(git_commit=params.git_commit, tables=tables)
+    # The commit is read here, when the record is written, and is not a
+    # parameter of the rule: a parameter that changed with every commit would
+    # plan the record again over a finished run whenever the module's pin moved.
+    record.update(git_commit=revision(module_dir(job.scriptdir)), tables=tables)
     Path(job.output[0]).write_text(json.dumps(record, sort_keys=True, indent=2) + "\n", encoding="utf-8")
 
 

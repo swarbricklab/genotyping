@@ -54,3 +54,57 @@ def test_vcf_record_fields(tmp_path):
     assert version == "1.21"
     assert record == {"n_samples": 2, "n_records": 3, "panel_samples_sha256": "samples",
                       "site_axis_sha256": "sites", "panel_records_sha256": "records"}
+
+
+def test_revision_reads_the_checkout_without_git(tmp_path):
+    """The commit reader against git itself, for the checkouts a module is run from."""
+    import os
+    import shutil
+    import subprocess
+
+    from run_record import module_dir, revision
+
+    if not shutil.which("git"):
+        pytest.skip("git is needed to make the test checkouts")
+    repo = tmp_path / "module"
+    repo.mkdir()
+    assert revision(repo) is None
+
+    def git(*args, cwd=repo):
+        command = ["git", "-C", str(cwd), "-c", "user.name=test", "-c", "user.email=test@example.invalid",
+                   "-c", "commit.gpgsign=false", *args]
+        return subprocess.check_output(command, text=True, stderr=subprocess.DEVNULL).strip()
+
+    git("init", "-q", "-b", "main")
+    (repo / "file.txt").write_text("one\n")
+    git("add", "file.txt")
+    git("commit", "-q", "-m", "first")
+    assert revision(repo) == git("rev-parse", "HEAD")
+    # Snakemake names the script's folder as the rule file writes it.
+    (repo / "workflow/rules").mkdir(parents=True)
+    (repo / "workflow/scripts").mkdir()
+    assert module_dir(str(repo / "workflow/rules/../scripts")) == repo.resolve()
+    assert revision(module_dir(str(repo / "workflow/rules/../scripts"))) == git("rev-parse", "HEAD")
+    # A folder inside a checkout is not the module's own checkout.
+    (repo / "inner").mkdir()
+    assert revision(repo / "inner") is None
+    # Branches packed into one file, as after a clone or git gc.
+    git("pack-refs", "--all")
+    assert not (repo / ".git/refs/heads/main").exists()
+    assert revision(repo) == git("rev-parse", "HEAD")
+    # A commit checked out by its id, as a submodule pin is.
+    (repo / "file.txt").write_text("two\n")
+    git("commit", "-q", "-am", "second")
+    first = git("rev-parse", "HEAD~1")
+    git("checkout", "-q", "--detach", first)
+    assert revision(repo) == first
+    # A worktree: a .git file that names a folder whose branches live in the first checkout.
+    tree = tmp_path / "worktree"
+    git("worktree", "add", "-q", "-b", "other", str(tree), "main")
+    assert (tree / ".git").is_file()
+    assert revision(tree) == git("rev-parse", "HEAD", cwd=tree) == git("rev-parse", "main")
+    # A submodule's .git file gives the folder by a relative path.
+    pointer = (tree / ".git").read_text().split(":", 1)[1].strip()
+    (tree / ".git").write_text("gitdir: " + os.path.relpath(pointer, tree) + "\n")
+    assert revision(tree) == git("rev-parse", "main")
+

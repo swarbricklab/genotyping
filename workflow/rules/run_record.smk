@@ -109,7 +109,6 @@ rule write_run_record:
         input_names=lambda w: list(record_sources(w)),
         array_ids=[a.array_id for a in record_arrays],
         executables=list(record_logs),
-        git_commit=record_tools.revision(scripts_dir.parent.parent),
         apt_image=apt_container,
         keep_models=keep_summaries_and_models,
         bcf_image=record_bcf_image,

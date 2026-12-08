@@ -48,6 +48,10 @@ rule liftover:
         chr_map=rules.prepare_chromosome_maps.output.chr_map,
         chain=rules.prepare_chain.output.chain,
         src_fa=rules.prepare_hg19.output.fa,
+        # The plugin reads the index beside the source FASTA. As an input the
+        # temporary index is still there when the lift runs; otherwise it is
+        # rebuilt by the job and left behind as a file no rule owns.
+        src_fai=rules.prepare_hg19.output.fai,
         target_fa=rules.prepare_hg38.output.fa,
         target_fai=rules.prepare_hg38.output.fai,
     output:
@@ -87,6 +91,7 @@ rule liftover_rejects:
         chr_map=rules.prepare_chromosome_maps.output.chr_map,
         chain=rules.prepare_chain.output.chain,
         src_fa=rules.prepare_hg19.output.fa,
+        src_fai=rules.prepare_hg19.output.fai,
         target_fa=rules.prepare_hg38.output.fa,
         target_fai=rules.prepare_hg38.output.fai,
     output:

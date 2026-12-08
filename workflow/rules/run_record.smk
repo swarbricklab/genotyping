@@ -105,6 +105,9 @@ rule write_run_record:
         executables=list(record_logs),
         apt_image=apt_container,
         keep_models=keep_summaries_and_models,
+        # A parameter, not an input: a new checkout of the module changes the
+        # file's time, which would make an input rerun the rule.
+        dictionary=scripts_dir.parent / "schemas" / "qc_columns.tsv",
         bcf_image=record_bcf_image,
         lift_image=workflow.get_rule("liftover").container_img,
         sam_image=workflow.get_rule("prepare_hg19").container_img,

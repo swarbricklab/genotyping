@@ -243,6 +243,8 @@ This repository is released under the [MIT License](LICENSE), with the exception
 
 ### Array and probe QC tables
 
+`workflow/schemas/qc_columns.tsv` defines every column of the tables below. `qc/run.json` is written only when each table matches it: its columns, their types and their allowed values.
+
 Each submitted CEL has one row in `qc/arrays.genotyping.tsv`. Join its `array_id` to a VCF sample and its `plink_iid` to the PSAM. The table records APT's final-call report separately from the genotype counts computed over the exported hg38 records. The chrX heterozygosity denominator counts fully called diploid genotypes.
 
 Each named unit of the selected array CDF has one row in `qc/probesets.genotyping.tsv.gz`, including units absent from the native calls. The collector log counts the CDF's separately indexed, unnamed QC units. The table records the classification, recommendation, OTV decisions, export to hg19 and outcome of liftover for each probe. The delivered genotypes come from the calling batch. OTV supplies the keep list for export.

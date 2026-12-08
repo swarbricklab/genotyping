@@ -4,6 +4,7 @@ import gzip
 import hashlib
 import json
 import re
+import sys
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -184,6 +185,16 @@ def collect(job):
         path = Path(path)
         key = path.parent.name + "/" + path.name
         tables[key] = hdf_axes(path) if path.suffix == ".a5" else matrix_axes(path)
+    # Each table is checked against the column dictionary before the record
+    # names it, so a record exists only for tables that match their definitions.
+    # Imported here: the Snakefile also loads this file, before the scripts
+    # folder is on the module search path.
+    sys.dont_write_bytecode = True
+    from check_qc_tables import check_tables
+
+    faults = check_tables(str(params.dictionary), [str(path) for path in inp.qc_tables])
+    if faults:
+        raise ValueError("\n".join(faults))
     for path in inp.qc_tables:
         tables[Path(path).name] = table_facts(path)
     for label, path in (("psam", inp.psam), ("id_map", inp.id_map)):

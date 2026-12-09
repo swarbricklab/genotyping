@@ -1,6 +1,6 @@
 # Outputs
 
-This page describes the files the workflow keeps under `qc/` in its results folder, beside the two VCFs, the PSAM and the id map.
+This page describes the files the workflow keeps under `qc/` in its results folder, beside the two VCFs, the PSAM and the id map, and the genotype quality the VCFs carry as `FORMAT/GQ`.
 
 ## Tool reports
 
@@ -80,6 +80,7 @@ Two steps write them, and each step's files go in their own folder under `qc/`, 
 
 `apt-format-result` writes the VCFs' genotypes from the calling step's results, for the probe sets of `qc/snpolisher/Recommended.ps`, so the confidence of such a genotype is read from `qc/apt/AxiomGT1.confidences.txt.gz`.
 A record flagged `OTV_RECALLED` takes its calls and confidences from `qc/otv_recall/` instead.
+The VCFs carry each call's confidence on the Phred scale as `GQ` (see [Genotype quality](#genotype-quality)), and the matrices hold it as the caller wrote it.
 `qc/array_calls.genotyping.tsv.gz` lists every call the recall gives otherwise (below).
 The calling step runs after the QC gates (see [Sample QC](run.md#sample-qc-axiom-best-practices)), so these matrices, that table and APT's report `qc/apt/AxiomGT1.report.txt` hold only the arrays the gates pass on to it.
 
@@ -134,7 +135,7 @@ The second `ps-metrics` takes the same options as the first: the recall's signal
 The VCFs hold the recommended probe sets of the first classification, with the calls of the calling step, as without the recall, and the recovered probe sets with the recalled calls, written by `apt-format-result` from `otv-caller`'s call matrix.
 Each recovered record carries the INFO flag `OTV_RECALLED`, in the hg19 and the hg38 VCF.
 An array in the off-target cluster (code `-2`) has a missing genotype there, as does a no call: the array carries another variant at the probe, so its genotype at the annotated SNP is not measured.
-With `qc.otv_recall: false`, or when no probe set is recovered, the VCFs are the same bytes as an export of the recommended probe sets alone.
+With `qc.otv_recall: false`, or when no probe set is recovered, the VCFs hold the records and genotypes of an export of the recommended probe sets alone.
 When the first classification puts no probe set in the `OffTargetVariant` class, the run stops at `otv_caller` and says to set `qc.otv_recall: false`.
 
 Recovered probe sets are less accurate than the other probe sets, and a panel builder should treat the flag as a filter.
@@ -143,6 +144,32 @@ Drop them with `bcftools view -e 'INFO/OTV_RECALLED=1'`.
 The VCF header defines the flag only when a probe set is recovered; on a VCF without it, as with `qc.otv_recall: false`, bcftools stops with an error and there is nothing to drop.
 
 In `qc/probesets.genotyping.tsv.gz`, `otv_candidate` marks the probe sets of `OffTargetVariant.ps`, `otv_recovered` those the recall recovered, `classification` gives a probe set's class in the first classification and `classification_after_recall` its class in the second.
+
+## Genotype quality
+
+Each genotype in the hg19 and hg38 VCFs carries `FORMAT/GQ`, the Phred scale of the caller's confidence for that probe set and array.
+The confidence is about 1 minus the posterior probability of the genotype cluster the call is assigned to, so a smaller confidence is a surer call ([Axiom Genotyping Solution Data Analysis User Guide](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0018363-AxiomDataAnalysis-UG-RUO.pdf#page=16), MAN0018363 revision F, page 16).
+`GQ` is -10 log10 of the confidence, rounded to the nearest integer and capped at 50, because the caller writes the confidence to five decimals.
+A confidence of 0.0001 gives 40, 0.001 gives 30, 0.01 gives 20, and 0.15, the cutoff the kit's Step 2 argument file sets for the calling step, gives 8.
+
+A recovered probe set takes its confidence from the recall's matrix, since its genotypes are the recalled calls. The recall can call a genotype with a confidence above 0.15, so its `GQ` can be under 8.
+A missing genotype has a missing `GQ`: a no call, an array in the off-target cluster, and a genotype the ploidy rule sets missing.
+The lift to GRCh38 keeps each `GQ` with its genotype, and `GT` is the same as without the tag.
+The rule `add_call_quality` joins the confidence to the export by probe set id and CEL file, from the matrices kept under `qc/` (see [Call evidence](#call-evidence)). A record or an array that its matrix does not hold stops the run with a message that names it.
+
+On a cohort of 360 arrays, 274 of which were compared with whole-genome sequencing of the same donors, a floor on `GQ` kept and cost the following, at sites where sequencing calls a variant in the donor. Each rate is pooled, with the equal-weight mean over ancestry groups in brackets.
+
+| `GQ` floor | Blood arrays: calls kept (%) | Blood arrays: calls that disagree with sequencing (%) | Tumour arrays: calls kept (%) | Tumour arrays: calls that disagree with sequencing (%) |
+|---|---|---|---|---|
+| none | 100 | 0.32 (0.36) | 100 | 1.23 (1.12) |
+| 20 | 99.2 | 0.26 (0.28) | 97.8 | 0.83 (0.82) |
+| 30 | 97.2 | 0.23 (0.24) | 93.8 | 0.58 (0.62) |
+| 40 | 87.2 | 0.21 (0.22) | 81.3 | 0.40 (0.45) |
+
+The calls under a `GQ` of 20 disagreed at 8.0 per cent in blood arrays and 18.5 per cent in tumour arrays.
+To set them missing, run `bcftools +setGT <vcf> -- -t q -n . -i 'FMT/GQ<20'`.
+
+`GQ` ranks the calls of a probe set whose clusters are apart. It does not find a probe set that puts every array in one cluster, because such a call is made with full confidence: at a `GQ` of 50, 92 per cent of the blood arrays' disagreements came from `MonoHighResolution` probe sets, which made 1.2 per cent of those calls. The class of each probe set is in `qc/snpolisher/Ps.performance.txt.gz`.
 
 ## Sex chromosomes and mitochondrial calls
 
@@ -156,6 +183,7 @@ The VCFs write chrX, chrY and mitochondrial calls at the number of copies an arr
 | Mitochondrial | One allele | One allele | One allele |
 
 A homozygous call becomes one allele. A heterozygous call where one allele is expected is missing, as is any call that was missing.
+A genotype set to missing has a missing `GQ`, and a genotype made one allele keeps its `GQ`.
 The `hg19` VCF names these records `X`, `Y` and `MT`, and the `hg38` VCF `chrX`, `chrY` and `chrM`.
 The `hg38` VCF's `##reference` line names GRCh38.
 The calls as APT made them stay in `qc/apt/AxiomGT1.calls.txt.gz`.

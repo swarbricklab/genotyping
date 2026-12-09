@@ -21,6 +21,7 @@ The probe set lists stay plain text (a `probeset_id` header, then one id per lin
 | `qc/snpolisher/Ps.performance.txt.gz` | `ps-classification` | The same metrics with each probe set's class (`ConversionType`), whether it is the best probe set of its SNP (`BestProbeset`) and whether it is recommended (`BestandRecommended`). Less APT's time line (below) |
 | `qc/snpolisher/<class>.ps` | `ps-classification` | For each class, the probe sets of that class that are their SNP's best probe set: `PolyHighResolution`, `NoMinorHom`, `MonoHighResolution`, `Hemizygous`, `OffTargetVariant` (`OTV` in `ConversionType`), `CallRateBelowThreshold` and `Other` |
 | `qc/snpolisher/Recommended.ps` | `ps-classification` | The probe sets of the recommended classes (`PolyHighResolution`, `NoMinorHom`, `MonoHighResolution` and `Hemizygous`), which `apt-format-result` writes to the VCF, one record each |
+| `qc/apt/x_nonpar_calls.raw.tsv` | `format_vcf` | One row per array in the VCFs: its called chrX genotypes outside the pseudoautosomal regions, and the heterozygous ones among them, counted from the calls as APT made them (see [Sex chromosomes and mitochondrial calls](#sex-chromosomes-and-mitochondrial-calls)) |
 | `qc/liftover/reject.vcf.gz` | `bcftools +liftover` | The records of the hg19 VCF that cannot be lifted to hg38, as the plugin's `--reject` option writes them: at their hg19 positions, with `chr` names. The plugin in the pinned image gives no reason |
 
 The three APT reports and the two metric tables begin with APT's `#%` header lines.
@@ -90,11 +91,33 @@ The calling step's binary call file for Axiom Analysis Suite (`All_genotypes_by_
 
 The calls and confidences are always kept. The signal summaries and cluster models, the larger part, can be left out with `qc.keep_summaries_and_models: false` (see the [config template](../config/template.yaml)).
 
+## Sex chromosomes and mitochondrial calls
+
+The VCFs write chrX, chrY and mitochondrial calls at the number of copies an array carries, by the sex APT calls from its intensities (`computed_gender` in `qc/apt/AxiomGT1.report.txt`):
+
+| Records | Array APT calls male | Array APT calls female | Array of unknown sex |
+|---|---|---|---|
+| chrX outside the pseudoautosomal regions | One allele | Two alleles | Missing |
+| chrY outside the pseudoautosomal regions | One allele | Missing | Missing |
+| chrX and chrY in the two GRCh37 pseudoautosomal regions | Two alleles, as APT calls them | Two alleles on chrX, missing on chrY | Two alleles on chrX, missing on chrY |
+| Mitochondrial | One allele | One allele | One allele |
+
+A homozygous call becomes one allele. A heterozygous call where one allele is expected is missing, as is any call that was missing.
+The `hg19` VCF names these records `X`, `Y` and `MT`, and the `hg38` VCF `chrX`, `chrY` and `chrM`.
+The calls as APT made them stay in `qc/apt/AxiomGT1.calls.txt.gz`.
+
+To check a female call by APT, `format_vcf` counts each array's called chrX genotypes outside the pseudoautosomal regions, and the heterozygous ones among them, before any call is changed and whatever sex APT called.
+It writes them to `qc/apt/x_nonpar_calls.raw.tsv`, and `qc/arrays.genotyping.tsv` carries the two counts and their ratio, `share_x_nonpar_het_raw`.
+The ratio checks a female call: a male array that APT calls female reads near zero, and a female array well above it.
+It cannot check a male call: APT calls these probe sets as one copy for an array it calls male, so the ratio is zero whatever the array's true sex, and `apt_xy_ratio`, the intensity ratio behind APT's call, is the value to read.
+`n_x_diploid_called` and `n_x_haploid_called` count the chrX calls the `hg38` VCF delivers.
+In `qc/probeset_alleles.genotyping.tsv.gz`, `lift_status` is `rcrs_identity` for a mitochondrial record, which the `hg38` VCF carries across at its own position (see [Known limitations](limitations.md)).
+
 ## Array and probe QC tables
 
 `workflow/schemas/qc_columns.tsv` defines every column of the tables below. `qc/run.json` is written only when each table matches it: its columns, their types and their allowed values.
 
-Each submitted CEL has one row in `qc/arrays.genotyping.tsv`, including an array that a QC gate removed before the calling step; such an array has no APT report values and no genotype counts. Join its `array_id` to a VCF sample and its `plink_iid` to the PSAM. The table records APT's final-call report separately from the genotype counts computed over the exported hg38 records. The chrX heterozygosity denominator counts fully called diploid genotypes.
+Each submitted CEL has one row in `qc/arrays.genotyping.tsv`, including an array that a QC gate removed before the calling step; such an array has no APT report values and no genotype counts. Join its `array_id` to a VCF sample and its `plink_iid` to the PSAM. The table records APT's final-call report separately from the genotype counts computed over the exported hg38 records.
 
 The table also holds each array's Dish QC value and Step 1 call rate, read from the two kept QC reports, with the outcome of each sample gate: `dish_qc_pass` is true when `dish_qc` is at least `qc.dqc_threshold`, and `step1_pass` when `step1_call_rate` is at least `qc.call_rate_threshold`. An array the Dish QC gate removed has no Step 1 call rate. The plate barcode and well come from the final-call report, or from the Step 1 or Dish QC report for an array that did not reach the calling step.
 

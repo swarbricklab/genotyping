@@ -26,8 +26,8 @@ GZIP_LEVEL = 6
 # apt-format-result writes a record for each probe set that has no position in
 # the annotation, with CHROM 2147483648, POS 0 and an INFO flag spelt
 # UNKNOWNPOSITION by APT 2.10.2.x and UKNOWNPOSITION (sic) by 2.10.0.
-# format_vcf drops every line that holds KNOWNPOSITION, the part both
-# spellings share, and with it the flag's ##INFO header line.
+# format_vcf (measured_ploidy.awk) drops every line that holds KNOWNPOSITION,
+# the part both spellings share, and with it the flag's ##INFO header line.
 UNKNOWN_POSITION_MARK = b"KNOWNPOSITION"
 
 # A header line that holds the day the file was written. remove_timestamps

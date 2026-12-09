@@ -3,10 +3,17 @@ rule collect_arrays:
     input:
         sample_map=rules.map_donors.output.mapping,
         id_map=id_map,
-        report=rules.keep_apt_report.output.report,
+        # The kept report outlives the temporary sample map this rule shares
+        # with format_vcf, so its time is left out of the comparison: a kept
+        # copy newer than the delivered files would otherwise plan APT and
+        # every rule after it again.
+        report=ancient(rules.keep_apt_report.output.report),
         dish=rules.keep_dqc_report.output.report,
         step1=rules.keep_step1_report.output.report,
         vcf=vcf_hg38,
+        # Written by format_vcf beside the VCFs; its time is left out as the
+        # report's is.
+        x_counts=ancient(rules.format_vcf.output.x_counts),
     output:
         table=qc_dir / "arrays.genotyping.tsv",
         plates=qc_dir / "plates.genotyping.tsv",

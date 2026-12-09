@@ -20,8 +20,12 @@ COUNTS = (
     "n_autosomal_missing",
     "n_autosomal_het",
     "n_x_diploid_called",
-    "n_x_het",
+    "n_x_haploid_called",
 )
+# Counted by measured_ploidy.awk from the calls as APT made them, before the
+# ploidy rule sets a male array's heterozygous X calls to missing, so the share
+# can check APT's sex call.
+X_RAW = ("n_x_nonpar_called_raw", "n_x_nonpar_het_raw")
 AUTOSOMES = {str(n) for n in range(1, 23)}
 
 
@@ -62,9 +66,9 @@ def genotype_counts(vcf):
                 called = all(a.isdigit() for a in alleles)
                 het = called and len(set(alleles)) > 1
                 if chrom == "X":
-                    if called and len(alleles) == 2:
-                        counts[sample]["n_x_diploid_called"] += 1
-                        counts[sample]["n_x_het"] += int(het)
+                    if called and len(alleles) in (1, 2):
+                        ploidy = "diploid" if len(alleles) == 2 else "haploid"
+                        counts[sample]["n_x_" + ploidy + "_called"] += 1
                 else:
                     counts[sample][
                         "n_autosomal_called" if called else "n_autosomal_missing"
@@ -139,6 +143,19 @@ def plate_summary(groups, output):
             )
 
 
+def read_x_raw(path, submitted):
+    rows = {}
+    if path is None:
+        return rows
+    with open(path, newline="") as source:
+        for row in csv.DictReader(source, delimiter="\t"):
+            cel = row["cel_file"]
+            if cel not in submitted or cel in rows:
+                raise ValueError(f"Unexpected or repeated CEL in {path}: {cel}")
+            rows[cel] = {key: int(row[key]) for key in X_RAW}
+    return rows
+
+
 def collect(
     sample_map,
     id_map,
@@ -150,6 +167,7 @@ def collect(
     plates=None,
     dqc_threshold=0.82,
     call_rate_threshold=97.0,
+    x_raw=None,
 ):
     submitted = read_map(sample_map)
     iids = read_map(id_map)
@@ -159,6 +177,7 @@ def collect(
     reports = read_report(report, submitted)
     dishes = read_report(dish, submitted)
     rates = read_report(step1, submitted)
+    x_calls = read_x_raw(x_raw, submitted)
     groups = defaultdict(list)
     columns = [
         "array_id",
@@ -169,7 +188,8 @@ def collect(
         *REPORT,
         *EARLY,
         *COUNTS,
-        "share_x_het",
+        *X_RAW,
+        "share_x_nonpar_het_raw",
     ]
     with open(output, "w", newline="") as target:
         writer = csv.DictWriter(
@@ -209,9 +229,12 @@ def collect(
                 groups[row["plate_id"]].append(row)
             if array in counts:
                 row.update({key: counts[array][key] for key in COUNTS})
-                denominator = row["n_x_diploid_called"]
-                if denominator:
-                    row["share_x_het"] = row["n_x_het"] / denominator
+            if cel in x_calls:
+                row.update(x_calls[cel])
+                if row["n_x_nonpar_called_raw"]:
+                    row["share_x_nonpar_het_raw"] = (
+                        row["n_x_nonpar_het_raw"] / row["n_x_nonpar_called_raw"]
+                    )
             writer.writerow(row)
     if plates is not None:
         plate_summary(groups, plates)
@@ -229,4 +252,5 @@ if __name__ == "__main__":
         snakemake.output.plates,
         snakemake.params.dqc_threshold,
         snakemake.params.call_rate_threshold,
+        snakemake.input.x_counts,
     )

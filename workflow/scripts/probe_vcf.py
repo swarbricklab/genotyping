@@ -98,7 +98,7 @@ def allele_rows(hg19, hg38):
                 indices[i],
                 str("FLIP" in flags).lower(),
                 flags.get("SWAP", ""),
-                "lifted",
+                "rcrs_identity" if src_chrom == "MT" and chrom == "chrM" else "lifted",
             )
 
 

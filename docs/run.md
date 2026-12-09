@@ -154,6 +154,8 @@ To run the workflow standalone against the test dataset, from the top of this re
 ```
 [`run_test.sh`](../run_test.sh) is the same wrapper as `run_mod.sh` but points at `workflow/Snakefile` and [`config/test.yaml`](../config/test.yaml) in place of the submodule paths, and it too passes on any snakemake options — so `./run_test.sh --dry-run` works.
 Outputs land in `.tests/integration/results/`, with the [tool reports](outputs.md#tool-reports) and the [call evidence](outputs.md#call-evidence) under `.tests/integration/results/qc/`.
+The expected outputs of this run are tracked by [`.tests/integration/results.dvc`](../.tests/integration/results.dvc): both VCFs, the PLINK sample file, the id map and every file kept under `qc/` but the run record, `qc/run.json`, which names the commit that ran.
+After a run, `dvc status .tests/integration/results.dvc` reports whether any of them differs.
 
 On four samples `make_vcf` was the longest rule, at about 6 minutes, followed by `apt` at 3.
 Adding samples costs little: `make_vcf`'s work is driven by the number of probesets, not the number of samples.

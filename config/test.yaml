@@ -62,6 +62,8 @@ qc:
   plate_call_rate_threshold: 98.5  # a plate passes when the mean call rate of its passing samples is >= this
   plate_pass_rate_threshold: 95.0  # a passing plate is high quality when >= this % of its samples pass
   exclude_failing_plates: false  # advisory by default: flag but keep failing plates
+  exclude_failing_dqc: true      # false keeps a failing sample, flagged in dqc_summary.csv
+  exclude_failing_call_rate: true  # false keeps a failing sample, flagged in call_rate_summary.csv
 
 # Outputs
 outs:

@@ -2,7 +2,7 @@
 # With -v x_counts=<file>, also write per CEL the calls APT made on X outside
 # the pseudoautosomal regions and how many are heterozygous, counted before any
 # call below is changed and whatever sex APT called, so the share can check
-# that call.
+# that call. A genotype this script sets to missing gets a missing GQ too.
 BEGIN { FS = OFS = "\t" }
 FILENAME == ARGV[1] {
     if ($0 ~ /^#/) next
@@ -40,8 +40,11 @@ $1 == 24 || $1 == 25 || $1 == 26 {
     # GRCh37 pseudoautosomal intervals, one-based and inclusive.
     par = ($1 == 24 && (($2 >= 60001 && $2 <= 2699520) || ($2 >= 154931044 && $2 <= 155260560))) || ($1 == 25 && (($2 >= 10001 && $2 <= 2649520) || ($2 >= 59034050 && $2 <= 59363566)))
     n = split($9, fmt, ":")
-    g = 0
-    for (j = 1; j <= n; j++) if (fmt[j] == "GT") g = j
+    g = q = 0
+    for (j = 1; j <= n; j++) {
+        if (fmt[j] == "GT") g = j
+        if (fmt[j] == "GQ") q = j
+    }
     if (!g) exit 1
     for (i = 10; i <= NF; i++) {
         male = column_sex[i] == "male"
@@ -61,6 +64,8 @@ $1 == 24 || $1 == 25 || $1 == 26 {
             k = split(fields[g], allele, /[\/|]/)
             fields[g] = ((k == 1 || (k == 2 && allele[1] == allele[2])) ? allele[1] : ".")
         } else if (!par && !female) fields[g] = "."
+        # A genotype set to missing loses its quality with it.
+        if (q && fields[g] == ".") fields[q] = "."
         $i = fields[1]
         for (j = 2; j <= m; j++) $i = $i ":" fields[j]
     }

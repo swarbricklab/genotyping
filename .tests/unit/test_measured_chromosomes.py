@@ -51,3 +51,37 @@ def test_measured_ploidy(tmp_path, awk):
         "b\t2\t1",
         "c\t1\t0",
     ]
+
+
+@pytest.mark.parametrize("awk", AWKS, ids=lambda a: a[0])
+def test_quality_follows_its_genotype(tmp_path, awk):
+    """A genotype set to missing gets a missing GQ; a genotype made haploid keeps its GQ."""
+    report = tmp_path / "report.tsv"
+    report.write_text("cel_files\tcomputed_gender\na\tmale\nb\tfemale\nc\tunknown\n")
+    vcf = tmp_path / "calls.vcf"
+    lines = [
+        (1, 1000, "0/1:40", "./.:.", "1/1:8"),
+        (24, 3000000, "0/1:40", "0/0:47", "0/0:13"),
+        (25, 3000000, "1/1:40", "0/0:30", "0/0:20"),
+        (26, 50, "1/1:40", "0/1:30", "0/0:20"),
+    ]
+    vcf.write_text(
+        "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\ta\tb\tc\n"
+        + "".join(
+            f"{chrom}\t{pos}\tp\tA\tT\t.\tPASS\t.\tGT:GQ\t{x}\t{y}\t{z}\n"
+            for chrom, pos, x, y, z in lines
+        )
+    )
+    output = subprocess.check_output([*awk, "-f", SCRIPT, report, vcf], text=True)
+    assert [r.split("\t")[-3:] for r in output.splitlines()[1:]] == [
+        # An autosomal record passes through unchanged.
+        ["0/1:40", "./.:.", "1/1:8"],
+        # X outside the pseudoautosomal regions: the male's heterozygous call
+        # and the unknown-sex call become missing, with their GQ.
+        [".:.", "0/0:47", ".:."],
+        # Y: only the male keeps a call, haploid, with its GQ.
+        ["1:40", ".:.", ".:."],
+        # MT: a homozygous call becomes haploid and keeps its GQ; a mixed
+        # call is missing.
+        ["1:40", ".:.", "0:20"],
+    ]

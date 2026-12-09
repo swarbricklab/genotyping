@@ -24,9 +24,14 @@ CNA profiling. **To reproduce the published (manuscript) results, use `v1.0.0`.*
   test lines this calls ~55k more probesets in common with the depositors'
   VCFs than single-pass calling, at 99.46–99.80% concordance with their calls.
 - **Default calls, by the probe sets exported.** The VCFs hold the probe sets
-  of `Recommended.ps` as `ps-classification` lists them. `otv-caller` no longer
-  calls them again, and no probe set is removed or added back after the
-  classification. Every genotype is the calling step's, as before.
+  of `Recommended.ps` as `ps-classification` lists them, with the calling
+  step's genotypes, as before. `otv-caller` no longer calls them again, and
+  none of them is removed after the classification.
+- **Default calls, by the probe sets recovered.** The OTV recall
+  (`qc.otv_recall`, default true) calls the `OffTargetVariant` class again with
+  `otv-caller`, classifies the recalled calls, and adds the probe sets that
+  classification recommends to both VCFs with their recalled calls, flagged
+  `OTV_RECALLED`. `qc.otv_recall: false` gives the VCFs without them.
 - **Default calls, on chrX, chrY and chrMT.** Each array's calls are written
   at the number of copies it carries, by the sex APT calls: one allele on chrX
   and chrY outside the pseudoautosomal regions for an array called male, and on
@@ -65,6 +70,12 @@ CNA profiling. **To reproduce the published (manuscript) results, use `v1.0.0`.*
   per array, per probe set and per delivered allele.
 - The vendor's allele statements in the allele table, and the optional key
   `refs.apt.discrepancies`.
+- The OTV recall's lists, metrics, classes, calls and confidences under
+  `qc/otv_recall/`, its signal summaries and cluster models with
+  `qc.keep_summaries_and_models`, and a table of each call it gives otherwise
+  than the calling step (`qc/array_calls.genotyping.tsv.gz`). The probe set
+  table marks each candidate and recovered probe set, with its class after the
+  recall.
 - Each array's chrX calls outside the pseudoautosomal regions as APT made
   them (`qc/apt/x_nonpar_calls.raw.tsv`), and in the arrays table their count,
   heterozygous count and share, which checks a female call by APT. The arrays

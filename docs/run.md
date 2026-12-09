@@ -157,6 +157,7 @@ Outputs land in `.tests/integration/results/`, with the [tool reports](outputs.m
 
 On four samples `make_vcf` was the longest rule, at about 6 minutes, followed by `apt` at 3.
 Adding samples costs little: `make_vcf`'s work is driven by the number of probesets, not the number of samples.
+The OTV recall's `otv_caller` reads only the OffTargetVariant class, and took 39 s on 360 arrays.
 
 ## Running as part of a DVC super pipeline
 

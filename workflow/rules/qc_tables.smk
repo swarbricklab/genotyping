@@ -27,8 +27,6 @@ rule collect_probesets:
         attempted=rules.keep_apt_calls.output.calls,
         performance=rules.keep_ps_classification.output.performance,
         recommended=rules.keep_ps_classification.output.recommended,
-        otv_kept=rules.keep_otv_lists.output.keep_list,
-        otv_removed=rules.keep_otv_lists.output.remove_list,
         unknown_position=rules.keep_unknown_position_records.output.records,
         exported_hg19=vcf_hg19,
         lifted_hg38=vcf_hg38,

@@ -100,7 +100,7 @@ rule keep_ps_classification:
         class_dir=out_dir / "ps_classification",
         # A temporary file inside the temporary folder needs its own entry:
         # Snakemake removes it once no unfinished job lists the file itself,
-        # which is when otv_caller ends, even though the folder stays.
+        # even though the folder stays.
         recommended=rules.ps_classification.output.recommended,
     output:
         performance=qc_dir / "snpolisher/Ps.performance.txt.gz",
@@ -113,39 +113,21 @@ rule keep_ps_classification:
             keep_files.keep(source, kept, drop_apt_time=kept == output.performance)
 
 
-rule keep_otv_lists:
-    """
-    Keeps the lists SNPolisher's otv-caller writes: the recommended probe sets it passes on to the VCF, and those it removes.
-    """
-    input:
-        otv_dir=out_dir / "otv_caller",
-        keep_list=out_dir / "otv_caller/OTV.keep.ps",
-    output:
-        keep_list=qc_dir / "snpolisher/OTV.keep.ps",
-        remove_list=qc_dir / "snpolisher/OTV.remove.ps",
-    run:
-        keep_files.keep(input.keep_list, output.keep_list)
-        keep_files.keep(Path(input.otv_dir) / "OTV.remove.ps", output.remove_list)
-
-
 # The call evidence: the matrices behind each call, with one row per probe set
 # and one column per array (its CEL file name). apt-genotype-axiom writes them
 # for every probe set into its batch folder, and apt-format-result writes the
-# VCFs' genotypes from that batch. otv-caller calls the probe sets of
-# Recommended.ps again from the same batch and writes its own matrices for the
-# probe sets it keeps; its calls do not reach the VCFs, and the table
-# qc/array_calls.genotyping.tsv.gz lists every call it gives otherwise.
+# VCFs' genotypes from that batch.
 #
 # These are large: on 360 arrays the calling step's confidences are 2.4 GB of
-# text and the OTV step's summaries 6.0 GB. So each is kept by a cluster job
-# (resources in profiles/workflow/config.yaml) that reads and writes it a
-# block at a time, under the tool's own name, gzipped at gzip's default level:
-# on those 360 arrays level 6 takes the 11.0 GB of text matrices to 3.4 GB
-# in 9 min of CPU, against 3.9 GB in 2 min at level 1 and 3.4 GB in 40 min at
-# level 9. What records when a tool ran is left out, as for the reports above,
-# so a rerun writes the same bytes: APT's time line and the guid line of the
-# calling step's cluster models (see keep_files.py). The calls and confidences are always kept; the signal
-# summaries and cluster models, the larger part, unless
+# text. So each is kept by a cluster job (resources in
+# profiles/workflow/config.yaml) that reads and writes it a block at a time,
+# under the tool's own name, gzipped at gzip's default level: on 11.0 GB of
+# text matrices from 360 arrays level 6 gives 3.4 GB in 9 min of CPU, against
+# 3.9 GB in 2 min at level 1 and 3.4 GB in 40 min at level 9. What records
+# when a tool ran is left out, as for the reports above, so a rerun writes the
+# same bytes: APT's time line and the guid line of the calling step's cluster
+# models (see keep_files.py). The calls and confidences are always kept; the
+# signal summaries and cluster models, the larger part, unless
 # qc.keep_summaries_and_models is false.
 keep_summaries_and_models = (config.get("qc") or {}).get(
     "keep_summaries_and_models", True
@@ -184,56 +166,3 @@ rule keep_apt_models:
             input.posteriors, output.posteriors, drop_apt_time=True, drop_guid=True
         )
         keep_files.keep(input.summaries, output.summaries, drop_apt_time=True)
-
-
-rule keep_otv_calls:
-    """
-    Keeps otv-caller's call and confidence matrices, for the probe sets it keeps.
-    """
-    input:
-        otv_dir=out_dir / "otv_caller",
-        keep_list=out_dir / "otv_caller/OTV.keep.ps",
-    output:
-        calls=qc_dir / "otv_caller/OTV.calls.txt.gz",
-        confidences=qc_dir / "otv_caller/OTV.confidences.txt.gz",
-    run:
-        for kept in output:
-            source = Path(input.otv_dir) / Path(kept).stem
-            keep_files.keep(source, kept, drop_apt_time=True)
-
-
-rule keep_otv_models:
-    """
-    Keeps otv-caller's signal summaries, cluster models and choice of model (BIC), for the probe sets it keeps.
-    """
-    input:
-        otv_dir=out_dir / "otv_caller",
-        keep_list=out_dir / "otv_caller/OTV.keep.ps",
-    output:
-        summaries=qc_dir / "otv_caller/OTV.summary.txt.gz",
-        posteriors=qc_dir / "otv_caller/OTV.snp-posteriors.txt.gz",
-        bic=qc_dir / "otv_caller/OTV.BIC.txt.gz",
-    run:
-        for kept in output:
-            source = Path(input.otv_dir) / Path(kept).stem
-            keep_files.keep(source, kept, drop_apt_time=True)
-
-
-rule collect_array_calls:
-    """
-    Lists each call the OTV step gives otherwise than the calling step, with both calls in the tools' codes.
-    """
-    input:
-        apt_calls=rules.keep_apt_calls.output.calls,
-        otv_calls=rules.keep_otv_calls.output.calls,
-        sample_map=rules.map_donors.output.mapping,
-    output:
-        table=qc_dir / "array_calls.genotyping.tsv.gz",
-    log:
-        logs / "collect_array_calls.log",
-    params:
-        # A parameter, not an input: a new checkout of the module changes the
-        # file's time, which would make an input rerun the rule.
-        dictionary=scripts_dir.parent / "schemas" / "qc_columns.tsv",
-    script:
-        "../scripts/array_calls.py"

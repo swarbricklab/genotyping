@@ -115,8 +115,6 @@ def test_probe_fates(tmp_path, hw_name):
     for stage, members in {
         "attempted": names[:3],
         "recommended": names[:3],
-        "otv_kept": names[:3],
-        "otv_removed": [],
     }.items():
         path = tmp_path / stage
         path.write_text("probeset_id\n" + "".join(n + "\n" for n in members))

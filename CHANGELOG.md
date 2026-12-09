@@ -28,7 +28,9 @@ CNA profiling. **To reproduce the published (manuscript) results, use `v1.0.0`.*
 
 - Sample-QC front-end (`workflow/rules/qc.smk`): Dish QC → call-rate QC →
   plate QC (advisory by default), with thresholds in an optional `qc:` block.
-  Per-sample summaries are written to `<results>/qc/`.
+  Per-sample summaries are written to `<results>/qc/`. A plate passes on the
+  mean call rate of its passing samples, and `plate_qc.csv` also marks
+  high-quality plates.
 - chrY and chrMT genotype calls (previously none were emitted). The `hg19` VCF
   gains an `MT` contig. chrMT records keep the array's rCRS positions in both
   VCFs: the `hg38` VCF carries them across as `chrM` without lifting them.

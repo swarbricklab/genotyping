@@ -59,8 +59,8 @@ refs:
 qc:
   dqc_threshold: 0.82            # drop samples with Dish QC below this
   call_rate_threshold: 97.0      # drop samples with QC call rate (%) below this
-  plate_call_rate_threshold: 98.5  # a plate's mean call rate must be >= this
-  plate_pass_rate_threshold: 95.0  # % of a plate's samples that must pass
+  plate_call_rate_threshold: 98.5  # a plate passes when the mean call rate of its passing samples is >= this
+  plate_pass_rate_threshold: 95.0  # a passing plate is high quality when >= this % of its samples pass
   exclude_failing_plates: false  # advisory by default: flag but keep failing plates
 
 # Outputs

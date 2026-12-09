@@ -52,8 +52,8 @@ properties:
     properties:
       dqc_threshold: {type: number, minimum: 0, maximum: 1, default: 0.82, description: Drop samples with Dish QC below this.}
       call_rate_threshold: {type: number, minimum: 0, maximum: 100, default: 97.0, description: Drop samples with QC call rate (%) below this.}
-      plate_call_rate_threshold: {type: number, minimum: 0, maximum: 100, default: 98.5, description: Minimum plate mean call rate (%).}
-      plate_pass_rate_threshold: {type: number, minimum: 0, maximum: 100, default: 95.0, description: Minimum % of a plate's samples that must pass.}
+      plate_call_rate_threshold: {type: number, minimum: 0, maximum: 100, default: 98.5, description: A plate passes when the mean QC call rate (%) of its passing samples is at least this.}
+      plate_pass_rate_threshold: {type: number, minimum: 0, maximum: 100, default: 95.0, description: A passing plate is marked high quality when at least this % of its submitted samples pass.}
       exclude_failing_plates: {type: boolean, default: false, description: Drop failing plates (default is advisory only).}
   outs:
     type: object

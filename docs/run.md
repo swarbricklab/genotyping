@@ -115,7 +115,7 @@ Before genotyping, the workflow runs the Axiom Best Practices sample-QC front en
 
 1. **Dish QC** (`apt-geno-qc-axiom`) — drops samples below `qc.dqc_threshold` (default 0.82);
 2. **QC call rate** — a first genotyping pass with the Step1 SNP-specific-priors arg file, dropping samples below `qc.call_rate_threshold` (default 97%);
-3. **Plate QC** — per-plate mean call rate and pass rate (`qc.plate_call_rate_threshold` 98.5%, `qc.plate_pass_rate_threshold` 95%), grouped by an optional `plate` column in the sample sheet. Advisory by default; set `qc.exclude_failing_plates: true` to drop failing plates' samples.
+3. **Plate QC** — per plate, the mean QC call rate of its passing samples and the pass rate over every sample of the plate in the sample sheet, grouped by an optional `plate` column. A plate passes when the mean is at least `qc.plate_call_rate_threshold` (98.5%), and a passing plate whose pass rate is at least `qc.plate_pass_rate_threshold` (95%) is marked `high_quality` in `plate_qc.csv`. Advisory by default; set `qc.exclude_failing_plates: true` to drop failing plates' samples.
 
 Genotyping then runs on the surviving samples with the Step2 SNP-specific-priors arg file. Per-sample QC results are written to `<results>/qc/` (`dqc_summary.csv`, `call_rate_summary.csv`, `plate_qc.csv`).
 

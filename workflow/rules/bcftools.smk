@@ -146,7 +146,10 @@ rule remove_timestamps:
         # are byte-reproducible. Inlined rather than a bash function: snakemake's
         # `{{ }}` escaping of a function body trips shfmt's indentation and makes
         # `snakefmt --check` non-idempotent.
+        # apt-format-result names its annotation's build in ##reference (APT
+        # 2.12.0 in three lines), and the lift keeps them, so the hg38 VCF is
+        # given its own build in one line.
         """
         sed 's/; Date=.*//' {input.hg19} | sed '/^##fileDate=/d' | bgzip -c >{output.vcf_hg19}
-        sed 's/; Date=.*//' {input.hg38} | sed '/^##fileDate=/d' | bgzip -c >{output.vcf_hg38}
+        sed 's/; Date=.*//' {input.hg38} | sed -e '/^##fileDate=/d' -e '/^##reference=genome-version-/d' -e 's/^##reference=NCBI37$/##reference=GRCh38/' | bgzip -c >{output.vcf_hg38}
         """

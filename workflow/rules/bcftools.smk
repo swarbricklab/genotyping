@@ -36,6 +36,32 @@ exported_vcf = (
 )
 
 
+# The export writes each genotype as GT alone. The confidence of each call is
+# joined in here as FORMAT/GQ, while the records still carry the probe set id
+# and the samples their CEL file names, the keys of the confidence matrices.
+rule add_call_quality:
+    """
+    Gives every genotype of the export the Phred scale of the caller's confidence, as FORMAT/GQ.
+    """
+    input:
+        vcf=exported_vcf,
+        # The kept matrices outlive the temporary export, so their times are
+        # left out of the comparison: a kept copy newer than the delivered
+        # VCFs would otherwise plan APT and every rule after it again. They
+        # are named by path, as rules/keep.smk, which writes them, is included
+        # after this file.
+        confidences=ancient(qc_dir / "apt/AxiomGT1.confidences.txt.gz"),
+        recalled=(
+            ancient(qc_dir / "otv_recall/OTV.confidences.txt.gz") if otv_recall else []
+        ),
+    output:
+        vcf_file=temp(out_dir / "call_quality/combined.b37.vcf"),
+    log:
+        logs / "add_call_quality.log",
+    script:
+        "../scripts/call_quality.py"
+
+
 # Replace CEL file names by sample names
 rule format_vcf:
     """
@@ -43,7 +69,7 @@ rule format_vcf:
 
     """
     input:
-        vcf=exported_vcf,
+        vcf=rules.add_call_quality.output.vcf_file,
         donors=rules.map_donors.output.mapping,
         # The kept report outlives this rule's temporary inputs, so its time is
         # left out of the comparison: a kept copy newer than the delivered VCFs

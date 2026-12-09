@@ -59,6 +59,15 @@ set-resources:
     threads: 10
     mem: "8GB"
     runtime: 30
+  # Holds the calling step's confidences as one byte per genotype (about
+  # 300 MB on 360 arrays) and writes the export again with GQ. Timed on
+  # 40,000 made-up probe sets of 360 arrays, it takes about 5 min on one CPU
+  # for 836,000 probe sets.
+  add_call_quality:
+    disk_mb: 16384
+    threads: 1
+    mem: "4GB"
+    runtime: 60
   format_vcf:
     disk_mb: 16384
     threads: 1

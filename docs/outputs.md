@@ -32,6 +32,38 @@ The workflow leaves out the one that holds the time the tool ran, `#%affymetrix-
 
 The run ID is a digest of the module and units version, inputs, tools and parameters. Compare the recorded workflow commit and product digests as well when combining runs. The commit is read when the record is written, so it names the code that wrote the outputs, and a move of the module's pin that changes no rule and no script plans nothing over a finished run. For a source archive without Git metadata the commit is unavailable. The parameters listed are those the run reads from its config and argument file, among them the sample QC gates (`qc.*`); the options the rules pass to the tools are fixed in the rules, and the commit names them. `inputs.calling_cohort` names the arrays submitted in the sample sheet, before the gates remove any.
 
+The record of a run on the 20-array test set looks as follows, abridged: `"…"` marks what is left out, and digests are cut to 12 characters.
+
+```json
+{
+  "git_commit": "<commit of the module that ran>",
+  "inputs": {
+    "apt_arguments": {"file": "Axiom_UKB_WCSG_SNPSpecificPriors_Step2.r5.apt-genotype-axiom.AxiomGT1.apt2.xml", "file_sha256": "22b582af3f3a…"},
+    "calling_cohort": {"n_arrays": 20, "ordered_arrays_cels_sha256": "0df45506f5c3…"},
+    "hg19_fasta_gz": {"file": "hg19.fa.gz", "file_sha256": "eadcc2369c03…"},
+    "…": "…"
+  },
+  "module": "genotyping",
+  "parameters": {
+    "keep_summaries_and_models": true,
+    "qc": {"call_rate_threshold": 97.0, "dqc_threshold": 0.82, "exclude_failing_call_rate": true, "exclude_failing_dqc": true, "exclude_failing_plates": false, "plate_call_rate_threshold": 98.5, "plate_pass_rate_threshold": 95.0}
+  },
+  "run_id": "<16 hexadecimal digits>",
+  "tables": {
+    "apt/AxiomGT1.calls.txt.gz": {"column_axis_sha256": "cf1076a804ee…", "n_columns": 20, "n_rows": 836727, "row_axis_sha256": "3a19a9d0bc0d…", "text_sha256": "181edecb28bc…"},
+    "hg38": {"n_records": "…", "n_samples": 20, "panel_records_sha256": "…", "panel_samples_sha256": "…", "site_axis_sha256": "…"},
+    "psam": {"file_sha256": "193ad3025a33…"},
+    "…": "…"
+  },
+  "tools": {
+    "apt-genotype-axiom": {"file_sha256": "b45075e49298…", "version": "v2.12.0-rc2"},
+    "bcftools": {"container": "docker://quay.io/biocontainers/bcftools:1.21--h8b25389_0", "version": "1.21+htslib-1.21"},
+    "…": "…"
+  },
+  "units_version": 1
+}
+```
+
 ## Call evidence
 
 The workflow also keeps the matrices behind each call: the calls, their confidences, the signal summaries and the cluster models.

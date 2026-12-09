@@ -61,9 +61,9 @@ The meanings of each column are as follows:
 |--------|---------|
 | donor | The donor id to use in the VCF header |
 | cel_files | The path to the .CEL file for each donor, relative to the top of the super project |
-| array_type | Either 'UKB' or 'PMDA' |
+| array_type | The array type. Only 'UKB' is supported, and the workflow does not read this column |
 
-Here 'UKB' refers to the [UK Biobank Array](https://www.thermofisher.com/order/catalog/product/902502),while 'PMDA' refers to the [Axiom Precision Medicine Diversity Array](https://www.thermofisher.com/order/catalog/product/951962?SID=srch-srp-951962).
+Here 'UKB' refers to the [UK Biobank Array](https://www.thermofisher.com/order/catalog/product/902502). The [Axiom Precision Medicine Diversity Array](https://www.thermofisher.com/order/catalog/product/951962?SID=srch-srp-951962) (PMDA) is not supported; see [known limitations](../docs/limitations.md).
 
 Make sure that the path to the sample sheet is specified correctly in the config file.
 
@@ -86,13 +86,17 @@ To include this workflow as a stage in a [DVC](https://dvc.org/) pipeline, copy 
       - resources/axiom/Axiom_UKB_WCSG.r5.apt-genotype-axiom.AxiomCN_GT1.apt2.xml
       - resources/axiom/Axiom_UKB_WCSG.r5.ps2snp_map.ps
       - resources/axiom/Axiom_UKB_WCSG.na35.annot.db
+      - resources/axiom/Axiom_UKB_WCSG.r5.specialSNPs
+      - resources/axiom/Axiom_UKB_WCSG.r5.apt-geno-qc.AxiomQC1.xml
+      - resources/axiom/Axiom_UKB_WCSG_SNPSpecificPriors_Step1.r5.apt-genotype-axiom.AxiomGT1.apt2.xml
+      - resources/axiom/Axiom_UKB_WCSG_SNPSpecificPriors_Step2.r5.apt-genotype-axiom.AxiomGT1.apt2.xml
     outs:
       - data/snp/genotyping
       - logs/snp/genotyping
 ```
 
 The `deps` and `outs` must be kept in step with the `deps` and `outs` blocks of the config file.
-Note that the annotation entries above list only the three files the config names, not the ten APT actually reads, so DVC will not notice a change to the other seven.
+Note that the entries above list only the seven files the config names, not the eighteen in that folder, so DVC will not notice a change to the other eleven.
 Listing `resources/axiom` instead would cover all of them, at the cost of changing the stage hash and so forcing a re-run.
 Note that `modules/genotyping/workflow` is listed as a dependency, so that DVC will re-run the stage if the workflow code changes.
 

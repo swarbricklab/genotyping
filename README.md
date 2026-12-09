@@ -24,8 +24,8 @@ The donor IDs in this `.psam` file are reformatted (if necessary) by replacing h
 
 This workflow uses the [Analysis Power Tools](https://www.thermofisher.com/au/en/home/life-science/microarray-analysis/microarray-analysis-partners-programs/affymetrix-developers-network/affymetrix-power-tools.html) (APT) by ThermoFisher Scientific.
 Annotation of the VCF file is based on the NetAffx annotation for the [Axiom UK Biobank array](https://www.thermofisher.com/order/catalog/product/902502) (also by ThermoFisher Scientific), which in turn is based on the `hg19` assembly of the human genome. 
-This worklow formats the VCF file by adding header contigs for `hg19` and reformatting the chomosome names from 1, 2, 3, ... to chr1, chr2, chr3, ...
-Finally, the formatted `hg19` VCF file is lifted over to the `hg38` assembly.
+This workflow formats the VCF file by adding header contigs for `hg19` and naming the chromosomes 1 to 22, X, Y and MT.
+Finally, the formatted `hg19` VCF file is lifted over to the `hg38` assembly, where they are named chr1 to chr22, chrX, chrY and chrM.
 
 The workflow, defined by the [Snakefile](workflow/Snakefile) runs as shown by the following rule graph:
 
@@ -50,7 +50,7 @@ The EULA grants a non-transferable licence, with no right to sublicense, to use 
 APT is not open source: the 2.x downloads ship no source code, and the GPL terms that search results often surface apply to the retired 1.x series.
 
 APT is therefore **not covered by the licence for this repository, and cannot be redistributed with it**.
-To run the `apt`, `ps_metrics`, `ps_classification`, `otv_caller` and `make_vcf` rules you must obtain APT from ThermoFisher yourself, under your own acceptance of their terms, and build a container image using the [`Dockerfile`](containers/apt/Dockerfile) in `containers/apt/`.
+To run the `dqc`, `call_rate_qc`, `apt`, `ps_metrics`, `ps_classification`, `otv_caller` and `make_vcf` rules you must obtain APT from ThermoFisher yourself, under your own acceptance of their terms, and build a container image using the [`Dockerfile`](containers/apt/Dockerfile) in `containers/apt/`.
 Point the workflow at the result with `containers.apt` in your config file, as either a reference to a registry you control or the path to a local Singularity image:
 
 ```yaml
@@ -75,7 +75,7 @@ ThermoFisher reserves all rights in them, and they are not covered by the APT EU
 ./modules/genotyping/prep.sh --configfile config/genotyping/config.yaml --what resources
 ```
 
-Note that the config file names three of these files, but APT reads ten: the arg file is an XML document that references seven further library files by bare filename, which APT resolves against the directory the arg file lives in.
+Note that the config file names seven of these files, and the workflow needs eighteen: the arg files are XML documents that reference further library files by bare filename, which APT resolves against the directory the arg files live in.
 They therefore all have to be downloaded into that one directory.
 See [fetching the Axiom array files](docs/run.md#fetching-the-axiom-array-files).
 
@@ -126,8 +126,8 @@ Known caveats of the workflow's output are documented in [docs/limitations.md](d
 
 ## Test data
 
-The test dataset is four human induced pluripotent stem cell lines from [GEO series GSE224950](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE224950), run on the same Axiom UK Biobank array as our own data and deposited by the Powell lab at the Garvan Institute for [Neavin et al. 2023](https://pubmed.ncbi.nlm.nih.gov/37296104/).
-Two are female and two male, so the sex calls in the `.psam` are exercised.
+The test dataset is the twenty human induced pluripotent stem cell lines of [GEO series GSE224950](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE224950), run on the same Axiom UK Biobank array as our own data and deposited by the Powell lab at the Garvan Institute for [Neavin et al. 2023](https://pubmed.ncbi.nlm.nih.gov/37296104/).
+APT calls ten of them female and ten male, so the sex calls in the `.psam` are exercised.
 
 These `.CEL` files are not redistributed here.
 They are fetched from GEO and checked against recorded checksums by [`prep.sh`](prep.sh):

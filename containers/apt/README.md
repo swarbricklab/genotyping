@@ -2,7 +2,8 @@
 
 `Dockerfile` builds a container image containing Thermo Fisher [Analysis Power
 Tools](https://www.thermofisher.com/us/en/home/life-science/microarray-analysis/microarray-analysis-partners-programs/affymetrix-developers-network/affymetrix-power-tools.html)
-(APT) and SNPolisher, used by the rules in `workflow/rules/apt.smk`.
+(APT) and SNPolisher, used by rules in `workflow/rules/qc.smk` and
+`workflow/rules/apt.smk`.
 
 It downloads APT from Thermo Fisher at build time, verifies it against a
 recorded SHA-256, and fails the build if it does not match.
@@ -146,8 +147,8 @@ containers:
   apt: "docker://your-private-registry/apt:2.12.0"
 ```
 
-That one value is used by all five APT rules (`apt`, `ps_metrics`,
-`ps_classification`, `otv_caller`, `make_vcf`).
+That one value is used by every APT rule (`dqc`, `call_rate_qc` and the APT
+rules of `apt.smk`).
 
 Snakemake runs containers **only** through Singularity — there is no Docker
 runtime path, even for a `docker://` reference. Such a reference is simply a URI

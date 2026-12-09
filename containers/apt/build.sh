@@ -52,7 +52,7 @@ while [[ $# -gt 0 ]]; do
         --tag)         tag="${2:-}"; shift 2 ;;
         --tar)         tar_out="${2:-}"; shift 2 ;;
         --yes)         assume_yes="true"; shift ;;
-        -h|--help)     sed -n '3,33p' "${BASH_SOURCE[0]}" | cut -c 3-; exit 0 ;;
+        -h|--help)     sed -n '3,30p' "${BASH_SOURCE[0]}" | cut -c 3-; exit 0 ;;
         *)             die "unknown argument: $1" ;;
     esac
 done

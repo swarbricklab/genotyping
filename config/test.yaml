@@ -4,7 +4,7 @@
 deps:
   # Sample sheet. See README for column specifications.
   #
-  # The CEL files it names are four hiPSC lines from GEO series GSE224950,
+  # The CEL files it names are the twenty hiPSC lines of GEO series GSE224950,
   # deposited by the Powell lab for Neavin et al. 2023. They are not shipped
   # here; fetch them with
   #

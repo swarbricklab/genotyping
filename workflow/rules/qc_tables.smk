@@ -34,6 +34,11 @@ rule collect_probesets:
         attempted=rules.keep_apt_calls.output.calls,
         performance=rules.keep_ps_classification.output.performance,
         recommended=rules.keep_ps_classification.output.recommended,
+        otv_candidate=rules.keep_ps_classification.output.classes[
+            PS_CLASSES.index("OffTargetVariant")
+        ],
+        otv_recovered=rules.keep_otv_recall.output.recommended if otv_recall else [],
+        otv_performance=(rules.keep_otv_recall.output.performance if otv_recall else []),
         unknown_position=rules.keep_unknown_position_records.output.records,
         exported_hg19=vcf_hg19,
         lifted_hg38=vcf_hg38,

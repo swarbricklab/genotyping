@@ -122,16 +122,21 @@ def test_probe_fates(tmp_path, hw_name):
             return getattr(self, key)
 
     inputs = Inputs(
-        cdf=tmp_path / "library.cdf", performance=tmp_path / "performance.gz"
+        cdf=tmp_path / "library.cdf",
+        performance=tmp_path / "performance.gz",
+        otv_performance=tmp_path / "otv_performance.gz",
     )
-    names = ["p", "q", "ctrl", "missing"]
+    # r and s are OTV candidates; the recall recovers r alone.
+    names = ["p", "q", "ctrl", "missing", "r", "s"]
     inputs.cdf.write_bytes(
         struct.pack("<IIHHIII", 67, 3, 1, 1, len(names), 0, 0)
         + b"".join(n.encode().ljust(64, b"\0") for n in names)
     )
     for stage, members in {
-        "attempted": names[:3],
+        "attempted": ["p", "q", "ctrl", "r", "s"],
         "recommended": names[:3],
+        "otv_candidate": ["r", "s"],
+        "otv_recovered": ["r"],
     }.items():
         path = tmp_path / stage
         path.write_text("probeset_id\n" + "".join(n + "\n" for n in members))
@@ -140,12 +145,17 @@ def test_probe_fates(tmp_path, hw_name):
         writer = csv.writer(source, delimiter="\t")
         header = [hw_name if k == "H.W.statistic" else k for k in METRICS.values()]
         writer.writerow(["probeset_id", *header])
-        for n in names[:3]:
+        for n in ["p", "q", "ctrl", "r", "s"]:
             writer.writerow([n, *["1"] * len(METRICS)])
+    with gzip.open(inputs.otv_performance, "wt") as source:
+        writer = csv.writer(source, delimiter="\t")
+        writer.writerow(["probeset_id", *METRICS.values()])
+        writer.writerow(["r", *["1"] * (len(METRICS) - 2), "PolyHighResolution", "1"])
+        writer.writerow(["s", *["1"] * (len(METRICS) - 2), "Other", "1"])
     for stage, members in {
         "unknown_position": ["ctrl"],
-        "exported_hg19": ["p", "q"],
-        "lifted_hg38": ["p"],
+        "exported_hg19": ["p", "q", "r"],
+        "lifted_hg38": ["p", "r"],
         "lift_rejected": ["q"],
     }.items():
         path = vcf(
@@ -161,9 +171,29 @@ def test_probe_fates(tmp_path, hw_name):
         "lift_rejected",
         "unknown_position",
         "absent_from_calls",
+        "lifted",
+        "not_recommended",
     ]
     assert rows["q"]["reject_reason"] == "" and rows["missing"]["attempted"] == "false"
     assert rows["p"]["hwe_statistic"] == "1"
+    assert [rows[n]["classification_after_recall"] for n in ("p", "r", "s")] == [
+        "",
+        "PolyHighResolution",
+        "Other",
+    ]
+    assert [rows[n]["otv_recovered"] for n in ("p", "r", "s")] == ["false", "true", "false"]
+    # A recovered probe set must be a candidate.
+    recovered = inputs.otv_recovered
+    inputs.otv_recovered = tmp_path / "not_a_candidate"
+    inputs.otv_recovered.write_text("probeset_id\np\n")
+    with pytest.raises(ValueError, match="Inconsistent OTV"):
+        collect_probes(inputs, out, log)
+    inputs.otv_recovered = recovered
+    # A recovered probe set missing from the VCFs does not reconcile.
+    inputs.otv_recovered = inputs.otv_candidate
+    with pytest.raises(ValueError, match="Unreconciled"):
+        collect_probes(inputs, out, log)
+    inputs.otv_recovered = tmp_path / "otv_recovered"
     inputs.lift_rejected = inputs.lifted_hg38
     with pytest.raises(ValueError, match="Unreconciled"):
         collect_probes(inputs, out, log)

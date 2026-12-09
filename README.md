@@ -56,7 +56,7 @@ The EULA grants a non-transferable licence, with no right to sublicense, to use 
 APT is not open source: the 2.x downloads ship no source code, and the GPL terms that search results often surface apply to the retired 1.x series.
 
 APT is therefore **not covered by the licence for this repository, and cannot be redistributed with it**.
-To run the `dqc`, `call_rate_qc`, `apt`, `ps_metrics`, `ps_classification` and `make_vcf` rules you must obtain APT from ThermoFisher yourself, under your own acceptance of their terms, and build a container image using the [`Dockerfile`](containers/apt/Dockerfile) in `containers/apt/`.
+To run the `dqc`, `call_rate_qc`, `apt`, `ps_metrics`, `ps_classification`, `otv_caller` and `make_vcf` rules you must obtain APT from ThermoFisher yourself, under your own acceptance of their terms, and build a container image using the [`Dockerfile`](containers/apt/Dockerfile) in `containers/apt/`.
 Point the workflow at the result with `containers.apt` in your config file, as either a reference to a registry you control or the path to a local Singularity image:
 
 ```yaml

@@ -40,14 +40,33 @@ elif tool == "ps-metrics":
     native(argument("--metrics-file"))
 elif tool == "ps-classification":
     batch = argument("--output-dir")
+    # The second classification, on the recalled calls, recommends one
+    # candidate and writes no list for an empty class.
+    recall = "otv" in argument("--metrics-file").parent.name
     classes = ("CallRateBelowThreshold", "Hemizygous", "MonoHighResolution", "NoMinorHom",
-               "OffTargetVariant", "Other", "PolyHighResolution", "Recommended")
-    for name in classes:
+               "OffTargetVariant", "Other", "PolyHighResolution")
+    for name in classes if not recall else ():
         native(batch / f"{name}.ps", "probeset_id\nprobe1\n")
+    native(batch / "Recommended.ps", "probeset_id\n" + ("otv1\n" if recall else "probe1\n"))
     native(batch / "Ps.performance.txt")
+elif tool == "otv-caller":
+    out = argument("--output-dir")
+    assert argument("--pid-file").name == "OffTargetVariant.ps"
+    for name in ("OTV.keep.ps", "OTV.remove.ps"):
+        native(out / name, "probeset_id\n")
+    for name in ("calls", "confidences", "snp-posteriors", "summary", "BIC"):
+        native(out / f"OTV.{name}.txt")
 elif tool == "apt-format-result":
-    batch = argument("--batch-folder")
-    assert (batch / argument("--batch-folder-data-dir") / "All_genotypes_by_snps.CHP.bin").is_file()
-    native(argument("--export-vcf-file"), argument("--snp-list-file").read_text())
+    if "--calls-file" in sys.argv:
+        assert argument("--calls-file").name == "OTV.calls.txt"
+    else:
+        batch = argument("--batch-folder")
+        assert (batch / argument("--batch-folder-data-dir") / "All_genotypes_by_snps.CHP.bin").is_file()
+    probes = argument("--snp-list-file").read_text().split()[1:]
+    native(
+        argument("--export-vcf-file"),
+        "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tx.CEL\n"
+        + "".join(f"1\t1\t{p}\tA\tG\t.\t.\t.\tGT\t0/0\n" for p in probes),
+    )
 else:
     raise ValueError(tool)

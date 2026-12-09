@@ -188,7 +188,8 @@ def collect(job):
     # What is read when the run starts: the switches and the sample QC gates.
     # The options the rules pass to the tools are fixed in the rules, and the
     # commit names them.
-    parameters = {"keep_summaries_and_models": params.keep_models, "qc": dict(params.qc_gates)}
+    parameters = {"otv_recall": params.otv_recall, "keep_summaries_and_models": params.keep_models,
+                  "qc": dict(params.qc_gates)}
     # The confidence cutoff of the calls the VCFs hold, as the calling step's
     # argument file sets it.
     xml = inp.source_files[list(params.input_names).index("apt_arguments")]

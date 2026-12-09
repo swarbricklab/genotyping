@@ -1,3 +1,41 @@
+# Add the probe sets the OTV recall recovers to the direct export (rules
+# otv_caller to export_recalled in apt.smk). With none recovered the direct
+# export passes through unchanged, so the VCFs are the same bytes as without
+# the recall.
+rule add_recalled_records:
+    """
+    Appends the recovered probe sets' records, flagged OTV_RECALLED, to the direct export.
+
+    """
+    input:
+        vcf=rules.make_vcf.output.vcf_file,
+        recalled=rules.export_recalled.output.vcf_file,
+        script=scripts_dir / "add_recalled.awk",
+    output:
+        vcf_file=temp(out_dir / "otv_export/combined.b37.vcf"),
+    log:
+        logs / "add_recalled_records.log",
+    container:
+        "docker://quay.io/biocontainers/bcftools:1.21--h8b25389_0"
+    shell:
+        """
+        if grep -q -v '^#' {input.recalled:q}; then
+            awk -f {input.script:q} {input.recalled:q} {input.vcf:q} >{output.vcf_file:q} 2>{log:q}
+        else
+            cp {input.vcf:q} {output.vcf_file:q}
+        fi
+        """
+
+
+# The export the VCFs are formatted from: with the OTV recall, the direct
+# export and the recovered probe sets.
+exported_vcf = (
+    rules.add_recalled_records.output.vcf_file
+    if otv_recall
+    else rules.make_vcf.output.vcf_file
+)
+
+
 # Replace CEL file names by sample names
 rule format_vcf:
     """
@@ -5,7 +43,7 @@ rule format_vcf:
 
     """
     input:
-        vcf=rules.make_vcf.output.vcf_file,
+        vcf=exported_vcf,
         donors=rules.map_donors.output.mapping,
         # The kept report outlives this rule's temporary inputs, so its time is
         # left out of the comparison: a kept copy newer than the delivered VCFs

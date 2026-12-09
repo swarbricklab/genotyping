@@ -14,6 +14,10 @@ _cr_threshold = _qc.get("call_rate_threshold", 97.0)
 _plate_cr_threshold = _qc.get("plate_call_rate_threshold", 98.5)
 _plate_pass_threshold = _qc.get("plate_pass_rate_threshold", 95.0)
 _exclude_failing_plates = _qc.get("exclude_failing_plates", False)
+# One switch per sample gate. The passed columns are always written; a switch
+# decides only whether a failing sample leaves the CEL list.
+_exclude_failing_dqc = _qc.get("exclude_failing_dqc", True)
+_exclude_failing_call_rate = _qc.get("exclude_failing_call_rate", True)
 
 
 def _read_apt_report(path, metric_col):
@@ -82,22 +86,28 @@ rule dqc:
 
 
 rule filter_dqc:
-    """Keep samples with Dish QC >= qc.dqc_threshold (Best Practices step 3)."""
+    """
+    Keep samples with Dish QC >= qc.dqc_threshold (Best Practices step 3).
+    With qc.exclude_failing_dqc false, a failing sample stays in the run and
+    is flagged by the passed column of dqc_summary.csv.
+    """
     input:
         report=rules.dqc.output.report,
         cel_list=out_dir / "cel_list.txt",
     output:
         cel_list=temp(out_dir / "qc/cel_list.dqc_pass.txt"),
         summary=out_dir / "qc/dqc_summary.csv",
+    # Declared, so that a changed setting plans the rule again.
+    params:
+        threshold=_dqc_threshold,
+        exclude_failing=_exclude_failing_dqc,
     run:
         bn2path = _basename_to_path(input.cel_list)
         rep = _read_apt_report(input.report, "axiom_dishqc_DQC")
-        rep["passed"] = rep["axiom_dishqc_DQC"].astype(float) >= _dqc_threshold
+        rep["passed"] = rep["axiom_dishqc_DQC"].astype(float) >= params.threshold
         rep.to_csv(output.summary, index=False)
-        passing = [
-            bn2path.get(Path(str(c)).name, c)
-            for c in rep.loc[rep["passed"], "cel_files"]
-        ]
+        kept = rep[rep["passed"]] if params.exclude_failing else rep
+        passing = [bn2path.get(Path(str(c)).name, c) for c in kept["cel_files"]]
         _write_cel_list(passing, output.cel_list)
 
 
@@ -135,22 +145,28 @@ rule call_rate_qc:
 
 
 rule filter_call_rate:
-    """Keep samples with QC call rate >= qc.call_rate_threshold (step 5)."""
+    """
+    Keep samples with QC call rate >= qc.call_rate_threshold (step 5).
+    With qc.exclude_failing_call_rate false, a failing sample stays in the run
+    and is flagged by the passed column of call_rate_summary.csv.
+    """
     input:
         report=rules.call_rate_qc.output.report,
         cel_list=rules.filter_dqc.output.cel_list,
     output:
         cel_list=temp(out_dir / "qc/cel_list.call_rate_pass.txt"),
         summary=out_dir / "qc/call_rate_summary.csv",
+    # Declared, so that a changed setting plans the rule again.
+    params:
+        threshold=_cr_threshold,
+        exclude_failing=_exclude_failing_call_rate,
     run:
         bn2path = _basename_to_path(input.cel_list)
         rep = _read_apt_report(input.report, "call_rate")
-        rep["passed"] = rep["call_rate"].astype(float) >= _cr_threshold
+        rep["passed"] = rep["call_rate"].astype(float) >= params.threshold
         rep.to_csv(output.summary, index=False)
-        passing = [
-            bn2path.get(Path(str(c)).name, c)
-            for c in rep.loc[rep["passed"], "cel_files"]
-        ]
+        kept = rep[rep["passed"]] if params.exclude_failing else rep
+        passing = [bn2path.get(Path(str(c)).name, c) for c in kept["cel_files"]]
         _write_cel_list(passing, output.cel_list)
 
 

@@ -31,6 +31,10 @@ CNA profiling. **To reproduce the published (manuscript) results, use `v1.0.0`.*
   Per-sample summaries are written to `<results>/qc/`. A plate passes on the
   mean call rate of its passing samples, and `plate_qc.csv` also marks
   high-quality plates.
+- A switch per QC gate (`qc.exclude_failing_dqc`, `qc.exclude_failing_call_rate`,
+  beside `qc.exclude_failing_plates`). Each sample gate drops a failing sample
+  by default; set to false, the sample stays in the run and the `passed`
+  column of that step's summary flags it.
 - chrY and chrMT genotype calls (previously none were emitted). The `hg19` VCF
   gains an `MT` contig. chrMT records keep the array's rCRS positions in both
   VCFs: the `hg38` VCF carries them across as `chrM` without lifting them.

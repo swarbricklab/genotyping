@@ -55,6 +55,8 @@ properties:
       plate_call_rate_threshold: {type: number, minimum: 0, maximum: 100, default: 98.5, description: A plate passes when the mean QC call rate (%) of its passing samples is at least this.}
       plate_pass_rate_threshold: {type: number, minimum: 0, maximum: 100, default: 95.0, description: A passing plate is marked high quality when at least this % of its submitted samples pass.}
       exclude_failing_plates: {type: boolean, default: false, description: Drop failing plates (default is advisory only).}
+      exclude_failing_dqc: {type: boolean, default: true, description: Drop samples below dqc_threshold. When false they stay in the run and are flagged in dqc_summary.csv.}
+      exclude_failing_call_rate: {type: boolean, default: true, description: Drop samples below call_rate_threshold. When false they stay in the run and are flagged in call_rate_summary.csv.}
   outs:
     type: object
     properties:

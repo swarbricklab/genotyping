@@ -80,3 +80,7 @@ qc:
   plate_call_rate_threshold: 98.5
   plate_pass_rate_threshold: 95.0
   exclude_failing_plates: false
+  # A sample under a threshold leaves the run by default. Set a switch to
+  # false to keep such samples, flagged in the summary of that step.
+  exclude_failing_dqc: true
+  exclude_failing_call_rate: true

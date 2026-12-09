@@ -35,8 +35,14 @@ def _write_cel_list(paths, out_file):
 
 def _plate_of(donors_file):
     """donor CEL basename -> plate label (from an optional `plate` column)."""
-    df = pd.read_csv(donors_file, dtype=str)
+    df = pd.read_csv(donors_file, dtype=str, keep_default_na=False)
     plate_col = "plate" if "plate" in df.columns else None
+    # A blank plate would leave its array out of every plate's count.
+    if plate_col and (df[plate_col].str.strip() == "").any():
+        raise ValueError(
+            f"The sample sheet {donors_file} has an empty cell in its plate column. "
+            "Give every array a plate, or remove the column to count all arrays as one plate."
+        )
     out = {}
     for _, row in df.iterrows():
         bn = Path(str(row["cel_files"])).name
@@ -151,35 +157,53 @@ rule filter_call_rate:
 rule plate_qc:
     """
     Plate QC (Best Practices step 6): per plate, the mean QC call rate of
-    passing samples and the plate pass rate. Advisory by default -- plates that
-    fail are flagged in plate_qc.csv but their samples are kept, unless
-    qc.exclude_failing_plates is set. The final CEL list this writes is what the
-    genotyping rule (apt) runs on.
+    passing samples and the plate pass rate. A plate passes when that mean is
+    at least qc.plate_call_rate_threshold, the guide's one specification for a
+    non-passing plate. The pass rate is counted over every array of the plate
+    in the sample sheet, and a passing plate whose pass rate is at least
+    qc.plate_pass_rate_threshold is marked high_quality (the guide's guideline
+    for high-quality plates; a passing plate under it is one to review).
+    Advisory by default -- plates that fail are flagged in plate_qc.csv but
+    their samples are kept, unless qc.exclude_failing_plates is set. The final
+    CEL list this writes is what the genotyping rule (apt) runs on.
     """
     input:
+        dqc_summary=rules.filter_dqc.output.summary,
         call_rate_summary=rules.filter_call_rate.output.summary,
         call_rate_pass=rules.filter_call_rate.output.cel_list,
         donors=config["deps"]["donors"],
     output:
         cel_list=temp(out_dir / "qc/cel_list.final.txt"),
         plate_report=out_dir / "qc/plate_qc.csv",
+    # Declared, so that a changed setting plans the rule again.
+    params:
+        call_rate_threshold=_plate_cr_threshold,
+        pass_rate_threshold=_plate_pass_threshold,
+        exclude_failing=_exclude_failing_plates,
     run:
         plate_of = _plate_of(input.donors)
+        # Every array of the sheet counts towards its plate, whether or not it
+        # reached the call-rate step.
+        submitted = pd.Series(plate_of).value_counts()
+        dqc = pd.read_csv(input.dqc_summary)
+        dqc_pass = set(
+            dqc.loc[dqc["passed"], "cel_files"].map(lambda c: Path(str(c)).name)
+        )
         cr = pd.read_csv(input.call_rate_summary)
         cr["cel_basename"] = cr["cel_files"].map(lambda c: Path(str(c)).name)
         cr["plate"] = cr["cel_basename"].map(lambda b: plate_of.get(b, "plate1"))
+        # A passing sample passes both Dish QC and the QC call rate.
+        cr["passed"] = cr["passed"] & cr["cel_basename"].isin(dqc_pass)
         rows, failing = [], set()
-        for plate, grp in cr.groupby("plate"):
-            n_total = len(grp)
-            passers = grp[grp["passed"]]
+        for plate in sorted(submitted.index):
+            n_total = int(submitted[plate])
+            passers = cr[(cr["plate"] == plate) & cr["passed"]]
             n_pass = len(passers)
             mean_cr = (
                 float(passers["call_rate"].astype(float).mean()) if n_pass else 0.0
             )
             pass_rate = 100.0 * n_pass / n_total if n_total else 0.0
-            ok = (mean_cr >= _plate_cr_threshold) and (
-                pass_rate >= _plate_pass_threshold
-            )
+            ok = mean_cr >= params.call_rate_threshold
             if not ok:
                 failing.add(plate)
             rows.append(
@@ -190,11 +214,12 @@ rule plate_qc:
                     "mean_call_rate": round(mean_cr, 4),
                     "plate_pass_rate": round(pass_rate, 2),
                     "passed": ok,
+                    "high_quality": ok and pass_rate >= params.pass_rate_threshold,
                 }
             )
         pd.DataFrame(rows).to_csv(output.plate_report, index=False)
         final = pd.read_csv(input.call_rate_pass)
-        if _exclude_failing_plates and failing:
+        if params.exclude_failing and failing:
             keep = final["cel_files"].map(
                 lambda c: plate_of.get(Path(str(c)).name, "plate1") not in failing
             )

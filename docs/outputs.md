@@ -14,6 +14,8 @@ The probe set lists stay plain text (a `probeset_id` header, then one id per lin
 | File | Written by | What it holds |
 |---|---|---|
 | `qc/apt/AxiomGT1.report.txt` | `apt-genotype-axiom` | One row per array: call rate, heterozygous rate, cluster and allele statistics, the X and Y signal behind `computed_gender`, and the plate barcode and well. The `.psam`'s `SEX` column is read from `computed_gender`. Less APT's time line (below) |
+| `qc/dish/apt2-genotype.report.txt` | `apt-geno-qc-axiom` | One row per submitted array: its Dish QC value (`axiom_dishqc_DQC`), the plate barcode and well. Less APT's time line (below) |
+| `qc/step1/AxiomGT1.report.txt` | `apt-genotype-axiom`, Step 1 | One row per array that passes Dish QC, or per submitted array with `qc.exclude_failing_dqc: false`: the call rate of the Step 1 pass, which the call-rate gate tests, and the plate barcode and well. Less APT's time line (below) |
 | `qc/apt/unknown_position.vcf` | `apt-format-result` | The header of the VCF it writes, less its `##fileDate=` line, and its records for probe sets that have no position in the annotation (`CHROM` 2147483648, `POS` 0 and the flag `UNKNOWNPOSITION`, which APT 2.10.0 spells `UKNOWNPOSITION`). The workflow drops these records from both VCFs. The file is not a valid VCF |
 | `qc/snpolisher/metrics.txt.gz` | `ps-metrics` | One row per probe set: call rate (`CR`), cluster separation (`FLD`, `HomFLD`, `HetSO`, `HomRO`), genotype counts and Hardy-Weinberg statistics. Less APT's time line (below) |
 | `qc/snpolisher/Ps.performance.txt.gz` | `ps-classification` | The same metrics with each probe set's class (`ConversionType`), whether it is the best probe set of its SNP (`BestProbeset`) and whether it is recommended (`BestandRecommended`). Less APT's time line (below) |
@@ -23,7 +25,7 @@ The probe set lists stay plain text (a `probeset_id` header, then one id per lin
 | `qc/snpolisher/OTV.remove.ps` | `otv-caller` | The recommended probe sets it removes |
 | `qc/liftover/reject.vcf.gz` | `bcftools +liftover` | The records of the hg19 VCF that cannot be lifted to hg38, as the plugin's `--reject` option writes them: at their hg19 positions, with `chr` names. The plugin in the pinned image gives no reason |
 
-The APT report and the two metric tables begin with APT's `#%` header lines.
+The three APT reports and the two metric tables begin with APT's `#%` header lines.
 The workflow leaves out the one that holds the time the tool ran, `#%affymetrix-algorithm-param-apt-time-str`, as it leaves the time stamps out of the VCFs: it is the only line in which two runs on the same CELs differ.
 
 ## Run record
@@ -124,8 +126,12 @@ The OTV step also gives most of the calls it leaves alike another confidence, si
 
 Each submitted CEL has one row in `qc/arrays.genotyping.tsv`, including an array that a QC gate removed before the calling step; such an array has no APT report values and no genotype counts. Join its `array_id` to a VCF sample and its `plink_iid` to the PSAM. The table records APT's final-call report separately from the genotype counts computed over the exported hg38 records. The chrX heterozygosity denominator counts fully called diploid genotypes.
 
+The table also holds each array's Dish QC value and Step 1 call rate, read from the two kept QC reports, with the outcome of each sample gate: `dish_qc_pass` is true when `dish_qc` is at least `qc.dqc_threshold`, and `step1_pass` when `step1_call_rate` is at least `qc.call_rate_threshold`. An array the Dish QC gate removed has no Step 1 call rate. The plate barcode and well come from the final-call report, or from the Step 1 or Dish QC report for an array that did not reach the calling step.
+
+`qc/plates.genotyping.tsv` has one row per plate barcode in those reports: the arrays submitted on the plate, those with both values, those passing both gates and their share of the submitted arrays, and the mean Step 1 call rate of the passing arrays. It groups by the barcode each CEL file carries, where `qc/plate_qc.csv` groups by the sample sheet's optional `plate` column and decides whether a plate passes. An array with no plate barcode has no plate row.
+
 Each named unit of the selected array CDF has one row in `qc/probesets.genotyping.tsv.gz`, including units absent from the native calls. The collector log counts the CDF's separately indexed, unnamed QC units. The table records the classification, recommendation, OTV decisions, export to hg19 and outcome of liftover for each probe. The delivered genotypes come from the calling batch. OTV supplies the keep list for export.
 
-Join a probe's outcome first on `probeset_id`. Each lifted ALT has its own row in `qc/probeset_alleles.genotyping.tsv.gz`, keyed by `probeset_id` and the one-based `alt_index`. The hg19 allele list and `hg19_allele_index` trace that ALT back to the source allele, including an original reference allele at index zero. A rejected probe has no allele row. The three tables are recorded in `qc/run.json`.
+Join a probe's outcome first on `probeset_id`. Each lifted ALT has its own row in `qc/probeset_alleles.genotyping.tsv.gz`, keyed by `probeset_id` and the one-based `alt_index`. The hg19 allele list and `hg19_allele_index` trace that ALT back to the source allele, including an original reference allele at index zero. A rejected probe has no allele row. The four tables are recorded in `qc/run.json`, and so are the QC front end's `qc/dqc_summary.csv`, `qc/call_rate_summary.csv` and `qc/plate_qc.csv`, each by its digest.
 
 The allele table also gives the vendor's A/B, REF/ALT and strand statements from the same annotation that the exporter opened. For forward-strand biallelic SNVs at matching autosomal positions, `vendor_hg19_pair_status` compares the ordered vendor REF/ALT with the hg19 export. It records absent statements and unsupported contexts separately. An allele discrepancy needs further evidence before any genotype correction.

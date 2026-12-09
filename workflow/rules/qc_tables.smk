@@ -4,11 +4,18 @@ rule collect_arrays:
         sample_map=rules.map_donors.output.mapping,
         id_map=id_map,
         report=rules.keep_apt_report.output.report,
+        dish=rules.keep_dqc_report.output.report,
+        step1=rules.keep_step1_report.output.report,
         vcf=vcf_hg38,
     output:
         table=qc_dir / "arrays.genotyping.tsv",
+        plates=qc_dir / "plates.genotyping.tsv",
     log:
         logs / "collect_arrays.log",
+    params:
+        # The thresholds of the two sample gates (rules/qc.smk).
+        dqc_threshold=_dqc_threshold,
+        call_rate_threshold=_cr_threshold,
     script:
         "../scripts/array_table.py"
 

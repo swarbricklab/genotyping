@@ -183,6 +183,8 @@ def collect(job):
         tables[Path(path).name] = table_facts(path)
     for label, path in (("psam", inp.psam), ("id_map", inp.id_map)):
         tables[label] = {"file_sha256": file_sha256(path)}
+    for path in inp.qc_summaries:
+        tables[Path(path).name] = {"file_sha256": file_sha256(path)}
     # What is read when the run starts: the switches and the sample QC gates.
     # The options the rules pass to the tools are fixed in the rules, and the
     # commit names them.

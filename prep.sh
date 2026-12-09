@@ -396,9 +396,9 @@ prep_testdata() {
     cat <<EOF
 Downloading the test CEL files from GEO series GSE224950 into $testdata_dir
 
-Four hiPSC lines run on the same Axiom UK Biobank array, deposited by the Powell
-lab at the Garvan Institute. About 50 MB of downloads expanding to roughly
-115 MB. See .tests/integration/data/gse224950.sha256 for the samples and their provenance.
+Twenty hiPSC lines run on the same Axiom UK Biobank array, deposited by the Powell
+lab at the Garvan Institute. About 250 MB of downloads expanding to roughly
+575 MB. See .tests/integration/data/gse224950.sha256 for the samples and their provenance.
 
 EOF
 

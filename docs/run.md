@@ -14,7 +14,7 @@ conda env create -f env/snakemake_7.32.4.yaml
 
 ## Preparing the APT container
 
-Five of the rules call Analysis Power Tools (APT), which is proprietary and cannot be redistributed with this workflow.
+Rules of the QC front end (`workflow/rules/qc.smk`) and of the calling step (`workflow/rules/apt.smk`) call Analysis Power Tools (APT), which is proprietary and cannot be redistributed with this workflow.
 You have to supply that container image yourself, so there is one preparation step before the first run:
 ```
 ./modules/genotyping/prep.sh --configfile config/genotyping/config.yaml
@@ -81,18 +81,18 @@ The Axiom Precision Medicine Diversity Array (`PMDA`) needs more than a differen
 
 ## Fetching the test data
 
-The test dataset is four human iPSC lines from [GEO series GSE224950](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE224950), run on the same Axiom UK Biobank array and deposited by the Powell lab at the Garvan Institute for [Neavin et al. 2023](https://pubmed.ncbi.nlm.nih.gov/37296104/).
+The test dataset is the twenty human iPSC lines of [GEO series GSE224950](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE224950), run on the same Axiom UK Biobank array and deposited by the Powell lab at the Garvan Institute for [Neavin et al. 2023](https://pubmed.ncbi.nlm.nih.gov/37296104/).
 They are fetched from GEO rather than shipped here:
 ```
 ./prep.sh --what testdata
 ```
-About 50 MB of downloads expanding to roughly 115 MB, into `.tests/integration/data/`, which is where [`config/donors.csv`](../config/donors.csv) points.
+About 250 MB of downloads expanding to roughly 575 MB, into `.tests/integration/data/`, which is where [`config/donors.csv`](../config/donors.csv) points.
 The files are verified against [`.tests/integration/data/gse224950.sha256`](../.tests/integration/data/gse224950.sha256), which also records which samples these are and why.
 
 APT cannot read gzipped CEL files, so `prep.sh` expands them; GEO serves them gzipped.
 
-The four lines are two female and two male, so the sex calls in the `.psam` are exercised rather than being uniform.
-The series has twenty lines in total, and the subset is set by the manifest — adding a line means adding its checksum there and a row to `config/donors.csv`.
+APT calls ten of the lines female and ten male, so the sex calls in the `.psam` are exercised rather than being uniform.
+They are the whole series, as the manifest lists it.
 
 ## Genome references
 

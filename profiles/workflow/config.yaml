@@ -27,6 +27,30 @@ set-resources:
   make_vcf:
     mem: "12GB"
     runtime: 120
+  # The OTV recall reads the OffTargetVariant class alone: otv-caller took
+  # 39 s on 360 arrays.
+  otv_caller:
+    threads: 1
+    mem: "4GB"
+    runtime: 30
+  ps_metrics_otv:
+    threads: 1
+    mem: "4GB"
+    runtime: 30
+  ps_classification_otv:
+    threads: 1
+    mem: "4GB"
+    runtime: 30
+  export_recalled:
+    threads: 1
+    mem: "4GB"
+    runtime: 30
+  # Copies the direct export with the recovered records added.
+  add_recalled_records:
+    disk_mb: 16384
+    threads: 1
+    mem: "4GB"
+    runtime: 60
   ps_metrics:
     threads: 10
     mem: "8GB"
@@ -59,12 +83,17 @@ set-resources:
   # of 360 arrays (gzip level 6): the calling step's calls and confidences in
   # 82 s, and its models in 12 s. The Step 2 fit writes its signal summaries
   # as text, gzipped like the other matrices; that copy was not timed on 360
-  # arrays. Memory stays below the 4 GB a CPU brings.
+  # arrays. The table of the calls the OTV recall gives otherwise reads the
+  # calling step's calls. Memory stays below the 4 GB a CPU brings.
   keep_apt_calls:
     threads: 1
     mem: "4GB"
     runtime: 60
   keep_apt_models:
+    threads: 1
+    mem: "4GB"
+    runtime: 60
+  collect_array_calls:
     threads: 1
     mem: "4GB"
     runtime: 60

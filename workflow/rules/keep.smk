@@ -73,7 +73,7 @@ rule keep_unknown_position_records:
     Keeps the records apt-format-result writes for probe sets with no position, which format_vcf drops.
     """
     input:
-        vcf=rules.make_vcf.output.vcf_file,
+        vcf=exported_vcf,
     output:
         records=qc_dir / "apt/unknown_position.vcf",
     run:
@@ -102,6 +102,7 @@ rule keep_ps_classification:
         # Snakemake removes it once no unfinished job lists the file itself,
         # even though the folder stays.
         recommended=rules.ps_classification.output.recommended,
+        off_target=rules.ps_classification.output.off_target,
     output:
         performance=qc_dir / "snpolisher/Ps.performance.txt.gz",
         recommended=qc_dir / "snpolisher/Recommended.ps",
@@ -116,7 +117,8 @@ rule keep_ps_classification:
 # The call evidence: the matrices behind each call, with one row per probe set
 # and one column per array (its CEL file name). apt-genotype-axiom writes them
 # for every probe set into its batch folder, and apt-format-result writes the
-# VCFs' genotypes from that batch.
+# VCFs' genotypes from that batch, but for the probe sets the OTV recall
+# recovers, whose genotypes come from otv-caller's matrices (kept below).
 #
 # These are large: on 360 arrays the calling step's confidences are 2.4 GB of
 # text. So each is kept by a cluster job (resources in
@@ -128,7 +130,9 @@ rule keep_ps_classification:
 # same bytes: APT's time line and the guid line of the calling step's cluster
 # models (see keep_files.py). The calls and confidences are always kept; the
 # signal summaries and cluster models, the larger part, unless
-# qc.keep_summaries_and_models is false.
+# qc.keep_summaries_and_models is false. The OTV recall's matrices hold only
+# the OffTargetVariant class (1,915 probe sets on 360 arrays), so they are
+# kept in the Snakemake process.
 keep_summaries_and_models = (config.get("qc") or {}).get(
     "keep_summaries_and_models", True
 )
@@ -166,3 +170,78 @@ rule keep_apt_models:
             input.posteriors, output.posteriors, drop_apt_time=True, drop_guid=True
         )
         keep_files.keep(input.summaries, output.summaries, drop_apt_time=True)
+
+
+rule keep_otv_recall:
+    """
+    Keeps what the OTV recall writes: otv-caller's lists and its call and confidence matrices, and the second classification's metrics, performance table and recommended list (the recovered probe sets).
+    """
+    input:
+        otv_dir=out_dir / "otv_caller",
+        calls=rules.otv_caller.output.calls,
+        posteriors=rules.otv_caller.output.posteriors,
+        metrics=rules.ps_metrics_otv.output.metrics,
+        class_dir=out_dir / "otv_classification",
+        recommended=rules.ps_classification_otv.output.recommended,
+    output:
+        keep_list=qc_dir / "otv_recall/OTV.keep.ps",
+        remove_list=qc_dir / "otv_recall/OTV.remove.ps",
+        calls=qc_dir / "otv_recall/OTV.calls.txt.gz",
+        confidences=qc_dir / "otv_recall/OTV.confidences.txt.gz",
+        metrics=qc_dir / "otv_recall/metrics.txt.gz",
+        performance=qc_dir / "otv_recall/Ps.performance.txt.gz",
+        recommended=qc_dir / "otv_recall/Recommended.ps",
+    run:
+        otv_dir, class_dir = Path(input.otv_dir), Path(input.class_dir)
+        for name in ("OTV.keep.ps", "OTV.remove.ps"):
+            keep_files.keep(otv_dir / name, qc_dir / "otv_recall" / name)
+        for name in ("OTV.calls.txt", "OTV.confidences.txt"):
+            keep_files.keep(
+                otv_dir / name,
+                qc_dir / "otv_recall" / (name + ".gz"),
+                drop_apt_time=True,
+            )
+        keep_files.keep(input.metrics, output.metrics, drop_apt_time=True)
+        keep_files.keep(
+            class_dir / "Ps.performance.txt", output.performance, drop_apt_time=True
+        )
+        keep_files.keep(input.recommended, output.recommended)
+
+
+rule keep_otv_models:
+    """
+    Keeps otv-caller's signal summaries, cluster models and choice of model (BIC), for the probe sets it keeps.
+    """
+    input:
+        otv_dir=out_dir / "otv_caller",
+        calls=rules.otv_caller.output.calls,
+        posteriors=rules.otv_caller.output.posteriors,
+        summary=rules.otv_caller.output.summary,
+    output:
+        summaries=qc_dir / "otv_recall/OTV.summary.txt.gz",
+        posteriors=qc_dir / "otv_recall/OTV.snp-posteriors.txt.gz",
+        bic=qc_dir / "otv_recall/OTV.BIC.txt.gz",
+    run:
+        for kept in output:
+            source = Path(input.otv_dir) / Path(kept).stem
+            keep_files.keep(source, kept, drop_apt_time=True)
+
+
+rule collect_array_calls:
+    """
+    Lists each call the OTV recall gives otherwise than the calling step, with both calls in the tools' codes.
+    """
+    input:
+        apt_calls=rules.keep_apt_calls.output.calls,
+        otv_calls=rules.keep_otv_recall.output.calls,
+        sample_map=rules.map_donors.output.mapping,
+    output:
+        table=qc_dir / "array_calls.genotyping.tsv.gz",
+    log:
+        logs / "collect_array_calls.log",
+    params:
+        # A parameter, not an input: a new checkout of the module changes the
+        # file's time, which would make an input rerun the rule.
+        dictionary=scripts_dir.parent / "schemas" / "qc_columns.tsv",
+    script:
+        "../scripts/array_calls.py"

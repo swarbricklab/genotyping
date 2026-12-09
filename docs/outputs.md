@@ -48,6 +48,7 @@ The record of a run on the 20-array test set looks as follows, abridged: `"…"`
   "parameters": {
     "brlmmp_MS": ["0.15"],
     "keep_summaries_and_models": true,
+    "otv_recall": true,
     "qc": {"call_rate_threshold": 97.0, "dqc_threshold": 0.82, "exclude_failing_call_rate": true, "exclude_failing_dqc": true, "exclude_failing_plates": false, "plate_call_rate_threshold": 98.5, "plate_pass_rate_threshold": 95.0}
   },
   "run_id": "<16 hexadecimal digits>",

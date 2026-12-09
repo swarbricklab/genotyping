@@ -87,9 +87,15 @@ qc:
   # false to keep such samples, flagged in the summary of that step.
   exclude_failing_dqc: true
   exclude_failing_call_rate: true
+  # Recall the probe sets of the OffTargetVariant class with otv-caller and add
+  # those a second classification recommends to the VCFs, flagged
+  # OTV_RECALLED. They are less accurate than the other probe sets; a reader
+  # can drop them by the flag. Set to false to export the recommended probe
+  # sets alone.
+  otv_recall: true
   # What the workflow keeps under qc/ beside the VCFs (see the README, "Tool
   # reports" and "Call evidence"). The calls and confidences of the calling
-  # step are always kept. Its signal summaries and cluster models are the
-  # larger part of the call evidence; set this to false if no reader needs
-  # them.
+  # step and of the OTV recall are always kept. Their signal summaries and
+  # cluster models are the larger part of the call evidence; set this to
+  # false if no reader needs them.
   keep_summaries_and_models: true

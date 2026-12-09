@@ -26,6 +26,8 @@ METRICS = {
 STAGES = (
     "attempted",
     "recommended",
+    "otv_candidate",
+    "otv_recovered",
     "unknown_position",
     "exported_hg19",
     "lifted_hg38",
@@ -74,6 +76,14 @@ def ids(path):
             yield line.split("\t", 1)[0].rstrip("\r\n")
 
 
+def performance(path):
+    """Yield the rows of a gzipped ps-classification performance table."""
+    with gzip.open(path, "rt") as source:
+        yield from csv.DictReader(
+            (s for s in source if not s.startswith("#")), delimiter="\t"
+        )
+
+
 def unique(sequence, name):
     values = set()
     for key in sequence:
@@ -85,31 +95,43 @@ def unique(sequence, name):
 
 def collect(inputs, output, log):
     submitted, n_qc = cdf_names(inputs.cdf)
-    flags = {k: unique(ids(inputs[k]), k) for k in STAGES[:2]}
+    flags = {k: unique(ids(inputs[k]), k) if inputs[k] else set() for k in STAGES[:4]}
     metadata = {}
-    with gzip.open(inputs.performance, "rt") as source:
-        rows = csv.DictReader(
-            (s for s in source if not s.startswith("#")), delimiter="\t"
+    for row in performance(inputs.performance):
+        probe = row["probeset_id"]
+        if probe in metadata or probe not in flags["attempted"]:
+            raise ValueError("Unexpected or duplicate performance probe " + probe)
+        # ps-classification 2.12.0 names the Hardy-Weinberg statistic
+        # H.W.chisquared.statistic; earlier versions, H.W.statistic.
+        if "H.W.statistic" not in row:
+            row["H.W.statistic"] = row["H.W.chisquared.statistic"]
+        metadata[probe] = tuple(
+            "" if row[k] in {"NA", "NaN", "nan", "---"} else row[k]
+            for k in METRICS.values()
         )
-        for row in rows:
-            probe = row["probeset_id"]
-            if probe in metadata or probe not in flags["attempted"]:
-                raise ValueError("Unexpected or duplicate performance probe " + probe)
-            # ps-classification 2.12.0 names the Hardy-Weinberg statistic
-            # H.W.chisquared.statistic; earlier versions, H.W.statistic.
-            if "H.W.statistic" not in row:
-                row["H.W.statistic"] = row["H.W.chisquared.statistic"]
-            metadata[probe] = tuple(
-                "" if row[k] in {"NA", "NaN", "nan", "---"} else row[k]
-                for k in METRICS.values()
-            )
-    for k in STAGES[2:]:
+    # The class the second classification gives each recalled probe set.
+    recalled_class = {}
+    for row in performance(inputs.otv_performance) if inputs.otv_performance else ():
+        probe = row["probeset_id"]
+        if probe in recalled_class or probe not in flags["otv_candidate"]:
+            raise ValueError("Unexpected or duplicate recalled probe " + probe)
+        recalled_class[probe] = row["ConversionType"]
+    for k in STAGES[4:]:
         flags[k] = unique((key for key, _ in records(inputs[k])), k)
     for stage, members in flags.items():
         if members - submitted:
             raise ValueError("Unknown CDF probe in " + stage)
+    # A recovered probe set is a candidate that the first classification did
+    # not recommend; the VCFs hold the recommended and the recovered ones.
+    if (
+        flags["otv_recovered"] - flags["otv_candidate"]
+        or flags["otv_candidate"] & flags["recommended"]
+        or flags["otv_recovered"] - set(recalled_class)
+    ):
+        raise ValueError("Inconsistent OTV lists")
+    flags["exported"] = flags["recommended"] | flags["otv_recovered"]
     for base, first, second in [
-        ("recommended", "unknown_position", "exported_hg19"),
+        ("exported", "unknown_position", "exported_hg19"),
         ("exported_hg19", "lifted_hg38", "lift_rejected"),
     ]:
         if flags[first] & flags[second] or flags[first] | flags[second] != flags[base]:
@@ -119,7 +141,16 @@ def collect(inputs, output, log):
         for probe, rec in records(inputs.lift_rejected)
     }
     with output_tsv(output) as out:
-        out.writerow(("probeset_id", *METRICS, *STAGES, "outcome", "reject_reason"))
+        out.writerow(
+            (
+                "probeset_id",
+                *METRICS,
+                "classification_after_recall",
+                *STAGES,
+                "outcome",
+                "reject_reason",
+            )
+        )
         for probe in sorted(submitted):
             if probe in flags["lifted_hg38"]:
                 outcome = "lifted"
@@ -137,6 +168,7 @@ def collect(inputs, output, log):
                 (
                     probe,
                     *metadata.get(probe, ("",) * len(METRICS)),
+                    recalled_class.get(probe, ""),
                     *(str(probe in flags[k]).lower() for k in STAGES),
                     outcome,
                     reasons.get(probe, ""),

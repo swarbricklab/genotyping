@@ -36,8 +36,12 @@ record_logs = {
     "apt-genotype-axiom": rules.apt.log.axiom,
     "ps-metrics": rules.ps_metrics.log.ps,
     "ps-classification": rules.ps_classification.log.ps,
+    "otv-caller": rules.otv_caller.log.otv,
     "apt-format-result": rules.make_vcf.log.apt,
 }
+
+if not otv_recall:
+    del record_logs["otv-caller"]
 
 
 rule fingerprint_vcf:
@@ -91,13 +95,27 @@ rule write_run_record:
         lift_version=rules.liftover_version.output[0],
         vcf_axes=expand(qc_dir / "axes/{build}.txt", build=["hg19", "hg38"]),
         matrices=list(rules.keep_apt_calls.output)
-        + (list(rules.keep_apt_models.output) if keep_summaries_and_models else []),
+        + (
+            [
+                rules.keep_otv_recall.output.calls,
+                rules.keep_otv_recall.output.confidences,
+            ]
+            if otv_recall
+            else []
+        )
+        + (
+            list(rules.keep_apt_models.output)
+            + (list(rules.keep_otv_models.output) if otv_recall else [])
+            if keep_summaries_and_models
+            else []
+        ),
         qc_tables=[
             rules.collect_arrays.output.table,
             rules.collect_arrays.output.plates,
             rules.collect_probesets.output.table,
             rules.collect_probe_alleles.output.table,
-        ],
+        ]
+        + ([rules.collect_array_calls.output.table] if otv_recall else []),
         # The QC front end's own summaries (rules/qc.smk), fingerprinted as
         # they are: comma-separated files outside the column dictionary.
         qc_summaries=[
@@ -115,6 +133,7 @@ rule write_run_record:
         array_ids=[a.array_id for a in record_arrays],
         executables=list(record_logs),
         apt_image=apt_container,
+        otv_recall=otv_recall,
         keep_models=keep_summaries_and_models,
         # The sample QC gates (rules/qc.smk): they decide which arrays the
         # calling step fits.

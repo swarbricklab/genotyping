@@ -131,12 +131,17 @@ rule prepare_int_fai:
         fai=rules.prepare_hg19.output.fai,
     output:
         int_fai=temp(out_dir / "genomes/hg19_int.fa.fai"),
+    # UCSC's hg19 holds two mitochondrial sequences: chrM (NC_001807, 16,571
+    # bases) and chrMT (the rCRS, 16,569 bases). The array's MT positions are
+    # rCRS positions, so MT takes chrMT's length where the FASTA has it, and
+    # chrM's otherwise.
     shell:
         """
         cat {input.fai} \
             | sed '/_/d' \
             | sed 's/^chr//' \
-            | sed 's/^M/26/' \
+            | awk -F'\t' '$1 == "MT" {{rcrs = 1}} {{line[NR] = $0}} END {{for (i = 1; i <= NR; i++) if (!(rcrs && line[i] ~ /^M\t/)) print line[i]}}' \
+            | sed -e 's/^MT\t/26\t/' -e 's/^M\t/26\t/' \
             | sed 's/^Y/25/' \
             | sed 's/^X/24/' \
             | sort -n \

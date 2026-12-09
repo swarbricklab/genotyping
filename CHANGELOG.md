@@ -30,7 +30,8 @@ CNA profiling. **To reproduce the published (manuscript) results, use `v1.0.0`.*
   plate QC (advisory by default), with thresholds in an optional `qc:` block.
   Per-sample summaries are written to `<results>/qc/`.
 - chrY and chrMT genotype calls (previously none were emitted). The `hg19` VCF
-  gains an `MT` contig.
+  gains an `MT` contig. chrMT records keep the array's rCRS positions in both
+  VCFs: the `hg38` VCF carries them across as `chrM` without lifting them.
 - `ps_metrics` runs with `--special-snps --do-pHW --use-ssp`, as in Best
   Practices.
 - Test set expanded from 4 to all 20 GSE224950 lines.

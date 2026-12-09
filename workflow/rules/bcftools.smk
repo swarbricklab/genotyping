@@ -36,6 +36,12 @@ rule liftover:
     """
     Lifts over the VCF file from the hg19 reference genome to the hg38 reference genome using a chain file.
 
+    Mitochondrial records are not lifted. The array's MT positions are positions
+    on the revised Cambridge Reference Sequence (rCRS, NC_012920.1), which is
+    the chrM of GRCh38. The UCSC chain describes the older hg19 chrM
+    (NC_001807), so lifting the records would shift them by one or two bases.
+    They are renamed to chrM, checked against the GRCh38 sequence and written
+    at their own positions with their own alleles.
     """
     input:
         vcf_hg19=rules.format_vcf.output.vcf_hg19,
@@ -52,13 +58,20 @@ rule liftover:
         "docker://yangyxt/bcftools_liftover:1.18"
     shell:
         """
-        bcftools annotate --rename-chrs {input.chr_map} {input.vcf_hg19} \
-            | bcftools +liftover -- \
-                --chain {input.chain} \
-                --src-fasta-ref {input.src_fa} \
-                --fasta-ref {input.target_fa} \
-            | bcftools sort -o {output.vcf_hg38} \
-                2>{log}
+        # norm -c e stops the run if an MT record's REF is not the GRCh38 base.
+        (
+            bcftools view -t ^MT {input.vcf_hg19} \
+                | bcftools annotate --rename-chrs {input.chr_map} \
+                | bcftools +liftover -- \
+                    --chain {input.chain} \
+                    --src-fasta-ref {input.src_fa} \
+                    --fasta-ref {input.target_fa}
+            bcftools view -t MT {input.vcf_hg19} \
+                | bcftools annotate --rename-chrs {input.chr_map} \
+                | bcftools norm -N -c e -f {input.target_fa} \
+                | bcftools view -H
+        ) | bcftools sort -o {output.vcf_hg38} \
+            2>{log}
         """
 
 

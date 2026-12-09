@@ -104,6 +104,7 @@ The VCFs write chrX, chrY and mitochondrial calls at the number of copies an arr
 
 A homozygous call becomes one allele. A heterozygous call where one allele is expected is missing, as is any call that was missing.
 The `hg19` VCF names these records `X`, `Y` and `MT`, and the `hg38` VCF `chrX`, `chrY` and `chrM`.
+The `hg38` VCF's `##reference` line names GRCh38.
 The calls as APT made them stay in `qc/apt/AxiomGT1.calls.txt.gz`.
 
 To check a female call by APT, `format_vcf` counts each array's called chrX genotypes outside the pseudoautosomal regions, and the heterozygous ones among them, before any call is changed and whatever sex APT called.

@@ -32,7 +32,7 @@ CNA profiling. **To reproduce the published (manuscript) results, use `v1.0.0`.*
   and chrY outside the pseudoautosomal regions for an array called male, and on
   chrMT for every array. chrY calls of an array not called male, and chrX
   calls outside the pseudoautosomal regions of an array of unknown sex, are
-  missing.
+  missing. The `hg38` VCF's `##reference` line names GRCh38.
 - **Sample sheet:** the id column is `sample_id`, with one row and one id per
   array. A sheet with a `donor` column stops at load; rename the column and give
   each CEL file its own id.

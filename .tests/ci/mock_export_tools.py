@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""Minimal file contracts for the export cleanup regression."""
+
+import csv
+import sys
+from pathlib import Path
+
+tool = Path(sys.argv[0]).name
+
+
+def argument(name):
+    return Path(sys.argv[sys.argv.index(name) + 1])
+
+
+def native(path, text="fixture\n"):
+    path.parent.mkdir(exist_ok=True, parents=True)
+    path.write_text(text)
+
+
+def report(path, column, value):
+    """An APT report with one row per CEL file of --cel-files."""
+    with argument("--cel-files").open() as source:
+        cels = [Path(row["cel_files"]).name for row in csv.DictReader(source)]
+    native(path, f"#%header\ncel_files\t{column}\n" + "".join(f"{c}\t{value}\n" for c in cels))
+
+
+if tool == "apt-geno-qc-axiom":
+    report(argument("--out-dir") / "apt2-genotype.report.txt", "axiom_dishqc_DQC", "0.99")
+elif tool == "apt-genotype-axiom" and "--batch-folder" not in sys.argv:
+    report(argument("--out-dir") / "AxiomGT1.report.txt", "call_rate", "99.5")
+elif tool == "apt-genotype-axiom":
+    batch = argument("--batch-folder")
+    for name in ("calls", "snp-posteriors", "summary"):
+        native(batch / f"AxiomGT1.{name}.txt")
+    report(batch / "AxiomGT1.report.txt", "computed_gender", "female")
+    native(batch / "AxiomAnalysisSuiteData/All_genotypes_by_snps.CHP.bin")
+elif tool == "ps-metrics":
+    for name in ("--call-file", "--posterior-file", "--summary-file", "--report-file"):
+        assert argument(name).is_file(), name
+    native(argument("--metrics-file"))
+elif tool == "ps-classification":
+    batch = argument("--output-dir")
+    classes = ("CallRateBelowThreshold", "Hemizygous", "MonoHighResolution", "NoMinorHom",
+               "OffTargetVariant", "Other", "PolyHighResolution", "Recommended")
+    for name in classes:
+        native(batch / f"{name}.ps", "probeset_id\nprobe1\n")
+    native(batch / "Ps.performance.txt")
+elif tool == "apt-format-result":
+    batch = argument("--batch-folder")
+    assert (batch / argument("--batch-folder-data-dir") / "All_genotypes_by_snps.CHP.bin").is_file()
+    native(argument("--export-vcf-file"), argument("--snp-list-file").read_text())
+else:
+    raise ValueError(tool)

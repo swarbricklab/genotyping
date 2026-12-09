@@ -44,6 +44,9 @@ jobs:
           --snakefile workflow/Snakefile
           --configfile config/test.yaml
 
+      - name: Test the export with temporary directory cleanup enabled
+        run: bash .tests/ci/check_export_cleanup.sh
+
       - name: snakefmt check
         run: snakefmt --check workflow/
 

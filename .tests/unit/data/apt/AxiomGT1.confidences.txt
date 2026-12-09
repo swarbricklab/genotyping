@@ -1,0 +1,10 @@
+#%affymetrix-algorithm-param-apt-command-line=apt-genotype-axiom --cel-files cel_list.txt --out-dir apt
+#%affymetrix-algorithm-param-apt-program-name=apt-genotype-axiom
+#%affymetrix-algorithm-param-apt-version=2.10.0
+#%comment=Made-up confidences in the layout of apt-genotype-axiom's confidence matrix, for unit tests only
+probeset_id	array_a9.CEL	array_B2.CEL	array_a10.CEL
+AFFX-KIT-01	0.00000	0.00000	0.00000
+AX-9	0.00000	0.00010	0.31234
+AX-10	0.00100	0.01000	0.15000
+AX-11	0.00001	0.00002	0.04999
+AX-12	0.20000	0.00316	0.14999

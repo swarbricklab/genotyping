@@ -76,6 +76,10 @@ CNA profiling. **To reproduce the published (manuscript) results, use `v1.0.0`.*
   than the calling step (`qc/array_calls.genotyping.tsv.gz`). The probe set
   table marks each candidate and recovered probe set, with its class after the
   recall.
+- `FORMAT/GQ` on every genotype of both VCFs, the Phred scale of the
+  caller's confidence. `GT` and the records do not change. A reader that takes
+  a sample column whole as the genotype now finds `0/1:31` where it found
+  `0/1`.
 - Each array's chrX calls outside the pseudoautosomal regions as APT made
   them (`qc/apt/x_nonpar_calls.raw.tsv`), and in the arrays table their count,
   heterozygous count and share, which checks a female call by APT. The arrays

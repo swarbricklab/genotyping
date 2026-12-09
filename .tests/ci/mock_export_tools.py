@@ -32,6 +32,7 @@ elif tool == "apt-genotype-axiom":
     batch = argument("--batch-folder")
     for name in ("calls", "snp-posteriors", "summary"):
         native(batch / f"AxiomGT1.{name}.txt")
+    native(batch / "AxiomGT1.confidences.txt", "probeset_id\tx.CEL\nprobe1\t0.00010\n")
     report(batch / "AxiomGT1.report.txt", "computed_gender", "female")
     native(batch / "AxiomAnalysisSuiteData/All_genotypes_by_snps.CHP.bin")
 elif tool == "ps-metrics":
@@ -54,8 +55,9 @@ elif tool == "otv-caller":
     assert argument("--pid-file").name == "OffTargetVariant.ps"
     for name in ("OTV.keep.ps", "OTV.remove.ps"):
         native(out / name, "probeset_id\n")
-    for name in ("calls", "confidences", "snp-posteriors", "summary", "BIC"):
+    for name in ("calls", "snp-posteriors", "summary", "BIC"):
         native(out / f"OTV.{name}.txt")
+    native(out / "OTV.confidences.txt", "probeset_id\tx.CEL\notv1\t0.001\n")
 elif tool == "apt-format-result":
     if "--calls-file" in sys.argv:
         assert argument("--calls-file").name == "OTV.calls.txt"

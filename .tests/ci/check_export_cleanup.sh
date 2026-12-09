@@ -29,19 +29,27 @@ PY
     if [[ $recall == true ]]; then
         vcf=$out/otv_export/combined.b37.vcf
     fi
-    PATH="$PWD/bin:$PATH" snakemake --cores 1 "$vcf" "$out/qc/snpolisher/Recommended.ps" \
+    # The export is read again with GQ joined in, so the export itself is
+    # temporary and removed once that file is written.
+    quality=$out/call_quality/combined.b37.vcf
+    PATH="$PWD/bin:$PATH" snakemake --cores 1 "$quality" "$out/qc/snpolisher/Recommended.ps" \
         --prioritize "$out/qc/snpolisher/Recommended.ps" \
         --snakefile "$repo/workflow/Snakefile" --configfile config/test.yaml
     # The direct export holds the first classification's recommended list.
-    grep -v '^#' "$vcf" | grep -v OTV_RECALLED | cut -f3 >ids.txt
+    grep -v '^#' "$quality" | grep -v OTV_RECALLED | cut -f3 >ids.txt
     diff ids.txt <(tail -n +2 "$out/qc/snpolisher/Recommended.ps")
+    # Each genotype carries the Phred scale of its confidence: 0.0001 is 40.
+    grep -q '^##FORMAT=<ID=GQ,' "$quality"
+    test "$(grep -v '^#' "$quality" | grep -v OTV_RECALLED | cut -f9,10)" = "$(printf 'GT:GQ\t0/0:40')"
+    test ! -e "$vcf"
     test ! -e "$out/ps_classification"
     test ! -e "$out/apt"
     test ! -e "$out/otv_caller"
     if [[ $recall == true ]]; then
-        # The recovered record follows the direct export's, flagged.
-        grep -q '^##INFO=<ID=OTV_RECALLED,' "$vcf"
-        test "$(grep -v '^#' "$vcf" | cut -f3,8 | tail -n 1)" = "$(printf 'otv1\tOTV_RECALLED')"
+        # The recovered record follows the direct export's, flagged, and
+        # reads the recall's confidence: 0.001 is 30.
+        grep -q '^##INFO=<ID=OTV_RECALLED,' "$quality"
+        test "$(grep -v '^#' "$quality" | cut -f3,8,10 | tail -n 1)" = "$(printf 'otv1\tOTV_RECALLED\t0/0:30')"
         test ! -e "$out/otv_classification"
     fi
 done

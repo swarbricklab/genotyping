@@ -30,7 +30,7 @@ The workflow leaves out the one that holds the time the tool ran, `#%affymetrix-
 
 `qc/run.json` identifies the CELs, kit library, references, calling cohort and tool versions used for genotyping. The kit library is the argument file of each APT step (Dish QC, the Step 1 call rate and the Step 2 fit) with the library files it selects, and the special-SNP list that `ps-metrics` reads. Each VCF has separate digests for its sample columns, ordered sites and full records. Each retained call matrix names its row and column axes. The calling step supplies the genotypes in the VCF.
 
-The run ID is a digest of the module and units version, inputs, tools and parameters. Compare the recorded workflow commit and product digests as well when combining runs. The commit is read when the record is written, so it names the code that wrote the outputs, and a move of the module's pin that changes no rule and no script plans nothing over a finished run. For a source archive without Git metadata the commit is unavailable. The parameters listed are those the run reads from its config and argument file, among them the sample QC gates (`qc.*`); the options the rules pass to the tools are fixed in the rules, and the commit names them. `inputs.calling_cohort` names the arrays submitted in the sample sheet, before the gates remove any.
+The run ID is a digest of the module and units version, inputs, tools and parameters. Compare the recorded workflow commit and product digests as well when combining runs. The commit is read when the record is written, so it names the code that wrote the outputs, and a move of the module's pin that changes no rule and no script plans nothing over a finished run. For a source archive without Git metadata the commit is unavailable. The parameters listed are those the run reads from its config and argument file, among them the sample QC gates (`qc.*`) and the calling step's confidence cutoff (`brlmmp_MS`); the options the rules pass to the tools are fixed in the rules, and the commit names them. `inputs.calling_cohort` names the arrays submitted in the sample sheet, before the gates remove any.
 
 The record of a run on the 20-array test set looks as follows, abridged: `"…"` marks what is left out, and digests are cut to 12 characters.
 
@@ -45,6 +45,7 @@ The record of a run on the 20-array test set looks as follows, abridged: `"…"`
   },
   "module": "genotyping",
   "parameters": {
+    "brlmmp_MS": ["0.15"],
     "keep_summaries_and_models": true,
     "qc": {"call_rate_threshold": 97.0, "dqc_threshold": 0.82, "exclude_failing_call_rate": true, "exclude_failing_dqc": true, "exclude_failing_plates": false, "plate_call_rate_threshold": 98.5, "plate_pass_rate_threshold": 95.0}
   },

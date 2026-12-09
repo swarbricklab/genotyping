@@ -42,6 +42,32 @@ rule keep_apt_report:
         keep_files.keep(input.report, output.report, drop_apt_time=True)
 
 
+rule keep_dqc_report:
+    """
+    Keeps apt-geno-qc-axiom's Dish QC report on every submitted array, with its plate and well.
+    """
+    input:
+        dqc_dir=rules.dqc.output.dqc_dir,
+        report=rules.dqc.output.report,
+    output:
+        report=qc_dir / "dish/apt2-genotype.report.txt",
+    run:
+        keep_files.keep(input.report, output.report, drop_apt_time=True)
+
+
+rule keep_step1_report:
+    """
+    Keeps the report of the Step 1 call-rate pass on the arrays that pass Dish QC (all of them when qc.exclude_failing_dqc is false).
+    """
+    input:
+        cr_dir=rules.call_rate_qc.output.cr_dir,
+        report=rules.call_rate_qc.output.report,
+    output:
+        report=qc_dir / "step1/AxiomGT1.report.txt",
+    run:
+        keep_files.keep(input.report, output.report, drop_apt_time=True)
+
+
 rule keep_unknown_position_records:
     """
     Keeps the records apt-format-result writes for probe sets with no position, which format_vcf drops.

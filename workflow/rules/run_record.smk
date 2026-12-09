@@ -101,8 +101,16 @@ rule write_run_record:
         qc_tables=[
             rules.collect_array_calls.output.table,
             rules.collect_arrays.output.table,
+            rules.collect_arrays.output.plates,
             rules.collect_probesets.output.table,
             rules.collect_probe_alleles.output.table,
+        ],
+        # The QC front end's own summaries (rules/qc.smk), fingerprinted as
+        # they are: comma-separated files outside the column dictionary.
+        qc_summaries=[
+            rules.filter_dqc.output.summary,
+            rules.filter_call_rate.output.summary,
+            rules.plate_qc.output.plate_report,
         ],
         psam=psam,
         id_map=id_map,

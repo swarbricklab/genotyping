@@ -8,19 +8,30 @@ arrays.genotyping	cel_file		id	array				collect_arrays	Submitted CEL filename.
 arrays.genotyping	plink_iid		id	array				collect_arrays	IID from the second column of the ID map.	
 arrays.genotyping	apt_reported		bool	array				collect_arrays	The array occurs in the final-call APT report.	
 arrays.genotyping	exported_hg38		bool	array				collect_arrays	The array occurs in the hg38 VCF sample header.	
-arrays.genotyping	plate_id		id	array				collect_arrays	Physical plate barcode in the final-call report.	
+arrays.genotyping	plate_id		id	array				collect_arrays	Physical plate barcode in the final-call report, or in the Step 1 or Dish QC report for an array that did not reach the calling step.	
 arrays.genotyping	well		id	array				collect_arrays	Peg well position on the reported plate.	
 arrays.genotyping	computed_gender		category	array				collect_arrays	Intensity-based gender in the final-call report.	
 arrays.genotyping	apt_call_rate		float	array				collect_arrays	APT final-call call_rate in its native units.	
 arrays.genotyping	apt_het_rate		float	array				collect_arrays	APT final-call het_rate in its native units.	
 arrays.genotyping	apt_hom_rate		float	array				collect_arrays	APT final-call hom_rate in its native units.	
 arrays.genotyping	apt_xy_ratio		float	array				collect_arrays	APT cn-probe-chrXY-ratio_gender_ratio.	
+arrays.genotyping	dish_qc		float	array				collect_arrays	Dish QC contrast in the Dish QC report (axiom_dishqc_DQC).	
+arrays.genotyping	dish_qc_pass		bool	array				collect_arrays	Dish QC at least qc.dqc_threshold, the Dish QC gate's test.	
+arrays.genotyping	step1_call_rate		float	array				collect_arrays	Call rate in percent in the Step 1 call-rate report; empty for an array the Dish QC gate removed.	
+arrays.genotyping	step1_pass		bool	array				collect_arrays	Step 1 call rate at least qc.call_rate_threshold, the call-rate gate's test.	
 arrays.genotyping	n_autosomal_called		int	array				collect_arrays	Exported hg38 autosomal records with a fully called genotype.	
 arrays.genotyping	n_autosomal_missing		int	array				collect_arrays	Exported hg38 autosomal records with one or more missing alleles.	
 arrays.genotyping	n_autosomal_het		int	array				collect_arrays	Fully called hg38 autosomal genotypes with distinct alleles.	
 arrays.genotyping	n_x_diploid_called		int	array				collect_arrays	Exported hg38 chromosome X records with a fully called diploid genotype.	
 arrays.genotyping	n_x_het		int	array				collect_arrays	Called diploid chromosome X genotypes with two distinct alleles.	
 arrays.genotyping	share_x_het		float	array	n_x_het	n_x_diploid_called		collect_arrays	Share of called diploid chromosome X genotypes with two distinct alleles.	
+plates.genotyping	plate_id	1	id	plate				collect_arrays	Physical plate barcode from the arrays' own reports.	
+plates.genotyping	n_submitted		int	plate				collect_arrays	Submitted arrays assigned to the plate.	
+plates.genotyping	n_assessed		int	plate				collect_arrays	Arrays with both a Dish QC value and a Step 1 call rate.	
+plates.genotyping	n_pass		int	plate				collect_arrays	Arrays passing both sample gates.	
+plates.genotyping	n_missing		int	plate				collect_arrays	Arrays missing either value.	
+plates.genotyping	fraction_pass		float	plate	n_pass	n_submitted		collect_arrays	Fraction of the plate's submitted arrays passing both sample gates.	
+plates.genotyping	mean_step1_rate_pass		float	plate				collect_arrays	Mean Step 1 call rate in percent of the arrays passing both sample gates; empty when none passes.	
 probesets.genotyping	probeset_id	1	id	probeset				collect_probesets	Named unit in the caller's CDF.	
 probesets.genotyping	ps_call_rate		float	probeset				collect_probesets	SNPolisher CR on the calling cohort in native units.	
 probesets.genotyping	fld		float	probeset				collect_probesets	SNPolisher FLD between genotype clusters.	

@@ -1,8 +1,10 @@
-"""Collect the submitted arrays, final-call report and exported genotype counts."""
+"""Collect the submitted arrays, the QC and final-call reports and exported genotype counts."""
 
 import csv
 import gzip
-from collections import Counter
+import math
+from collections import Counter, defaultdict
+from pathlib import Path
 
 REPORT = {
     "plate_id": "affymetrix-plate-barcode",
@@ -73,22 +75,91 @@ def genotype_counts(vcf):
     return counts
 
 
-def collect(sample_map, id_map, report, vcf, output):
+# Dish QC and the Step 1 call rate, from the two QC steps' own reports.
+EARLY = ("dish_qc", "dish_qc_pass", "step1_call_rate", "step1_pass")
+PLATE = (
+    "plate_id",
+    "n_submitted",
+    "n_assessed",
+    "n_pass",
+    "n_missing",
+    "fraction_pass",
+    "mean_step1_rate_pass",
+)
+
+
+def read_report(path, submitted):
+    """Return an APT report's rows by CEL file name, or no rows without a path."""
+    reports = {}
+    if path is None:
+        return reports
+    with open(path) as source:
+        rows = csv.DictReader(
+            (line for line in source if not line.startswith("#")), delimiter="\t"
+        )
+        for row in rows:
+            cel = Path(row["cel_files"]).name
+            if cel not in submitted or cel in reports:
+                raise ValueError(f"Unexpected or repeated CEL in {path}: {cel}")
+            reports[cel] = row
+    return reports
+
+
+def metric(row, name, floor):
+    """Return a report value and whether it is at least floor, or two blanks."""
+    if not row or row[name] in ("", "NA", "NaN", "nan"):
+        return "", ""
+    value = float(row[name])
+    if not math.isfinite(value):
+        raise ValueError(f"Unexpected {name}: {value}")
+    return value, str(value >= floor).lower()
+
+
+def plate_summary(groups, output):
+    with open(output, "w", newline="") as target:
+        writer = csv.writer(target, delimiter="\t", lineterminator="\n")
+        writer.writerow(PLATE)
+        for plate, rows in sorted(groups.items()):
+            assessed = sum(bool(r["dish_qc_pass"] and r["step1_pass"]) for r in rows)
+            passing = [
+                r["step1_call_rate"]
+                for r in rows
+                if r["dish_qc_pass"] == r["step1_pass"] == "true"
+            ]
+            writer.writerow(
+                (
+                    plate,
+                    len(rows),
+                    assessed,
+                    len(passing),
+                    len(rows) - assessed,
+                    len(passing) / len(rows),
+                    sum(passing) / len(passing) if passing else "",
+                )
+            )
+
+
+def collect(
+    sample_map,
+    id_map,
+    report,
+    vcf,
+    output,
+    dish=None,
+    step1=None,
+    plates=None,
+    dqc_threshold=0.82,
+    call_rate_threshold=97.0,
+):
     submitted = read_map(sample_map)
     iids = read_map(id_map)
     counts = genotype_counts(vcf)
     if (set(iids) | set(counts)) - set(submitted.values()):
         raise ValueError("Unknown array in VCF or ID map")
-    reports = {}
-    with open(report) as source:
-        rows = csv.DictReader(
-            (s for s in source if not s.startswith("#")), delimiter="\t"
-        )
-        for row in rows:
-            cel = row["cel_files"]
-            if cel not in submitted or cel in reports:
-                raise ValueError("Unexpected or repeated CEL in final-call report")
-            reports[cel] = row
+    reports = read_report(report, submitted)
+    dishes = read_report(dish, submitted)
+    rates = read_report(step1, submitted)
+    groups = defaultdict(list)
     columns = [
         "array_id",
         "cel_file",
@@ -96,6 +167,7 @@ def collect(sample_map, id_map, report, vcf, output):
         "apt_reported",
         "exported_hg38",
         *REPORT,
+        *EARLY,
         *COUNTS,
         "share_x_het",
     ]
@@ -115,12 +187,34 @@ def collect(sample_map, id_map, report, vcf, output):
             row.update(
                 {key: reports.get(cel, {}).get(raw, "") for key, raw in REPORT.items()}
             )
+            row["dish_qc"], row["dish_qc_pass"] = metric(
+                dishes.get(cel), "axiom_dishqc_DQC", dqc_threshold
+            )
+            row["step1_call_rate"], row["step1_pass"] = metric(
+                rates.get(cel), "call_rate", call_rate_threshold
+            )
+            # A gate can remove an array before the calling step, so its plate
+            # and well are read from whichever report holds it.
+            for key in ("plate_id", "well"):
+                values = {
+                    source[cel].get(REPORT[key])
+                    for source in (reports, rates, dishes)
+                    if cel in source
+                }
+                values -= {None, ""}
+                if len(values) > 1:
+                    raise ValueError(f"Inconsistent {key} for {cel}")
+                row[key] = next(iter(values), "")
+            if row["plate_id"]:
+                groups[row["plate_id"]].append(row)
             if array in counts:
                 row.update({key: counts[array][key] for key in COUNTS})
                 denominator = row["n_x_diploid_called"]
                 if denominator:
                     row["share_x_het"] = row["n_x_het"] / denominator
             writer.writerow(row)
+    if plates is not None:
+        plate_summary(groups, plates)
 
 
 if __name__ == "__main__":
@@ -130,4 +224,9 @@ if __name__ == "__main__":
         snakemake.input.report,
         snakemake.input.vcf,
         snakemake.output.table,
+        snakemake.input.dish,
+        snakemake.input.step1,
+        snakemake.output.plates,
+        snakemake.params.dqc_threshold,
+        snakemake.params.call_rate_threshold,
     )

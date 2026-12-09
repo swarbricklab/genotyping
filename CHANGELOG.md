@@ -55,6 +55,12 @@ CNA profiling. **To reproduce the published (manuscript) results, use `v1.0.0`.*
   per array, per probe set and per delivered allele.
 - The vendor's allele statements in the allele table, and the optional key
   `refs.apt.discrepancies`.
+- The Dish QC and Step 1 call-rate reports kept under `qc/dish/` and
+  `qc/step1/`. Each array's Dish QC value and Step 1 call rate, with the
+  outcome of each sample gate, as columns of the arrays table, which keeps a row
+  for an array a gate removed. A plates table by the plate barcode of each CEL
+  file (`qc/plates.genotyping.tsv`). The run record names the three QC
+  summaries by their digests.
 
 ### Fixed
 

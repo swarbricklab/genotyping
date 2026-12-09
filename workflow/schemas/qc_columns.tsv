@@ -19,8 +19,10 @@ arrays.genotyping	n_autosomal_called		int	array				collect_arrays	Exported hg38 
 arrays.genotyping	n_autosomal_missing		int	array				collect_arrays	Exported hg38 autosomal records with one or more missing alleles.	
 arrays.genotyping	n_autosomal_het		int	array				collect_arrays	Fully called hg38 autosomal genotypes with distinct alleles.	
 arrays.genotyping	n_x_diploid_called		int	array				collect_arrays	Exported hg38 chromosome X records with a fully called diploid genotype.	
-arrays.genotyping	n_x_het		int	array				collect_arrays	Called diploid chromosome X genotypes with two distinct alleles.	
-arrays.genotyping	share_x_het		float	array	n_x_het	n_x_diploid_called		collect_arrays	Share of called diploid chromosome X genotypes with two distinct alleles.	
+arrays.genotyping	n_x_haploid_called		int	array				collect_arrays	Exported hg38 chromosome X records with a called haploid genotype: on an array APT calls male, the calls outside the pseudoautosomal regions.	
+arrays.genotyping	n_x_nonpar_called_raw		int	array				collect_arrays	Chromosome X records outside the GRCh37 pseudoautosomal regions with a fully called genotype as APT made it, counted before the workflow makes a male array's calls haploid or missing, whatever sex APT called.	
+arrays.genotyping	n_x_nonpar_het_raw		int	array				collect_arrays	Of n_x_nonpar_called_raw, the genotypes with two distinct alleles.	
+arrays.genotyping	share_x_nonpar_het_raw		float	array	n_x_nonpar_het_raw	n_x_nonpar_called_raw		collect_arrays	Share of APT's called chromosome X genotypes outside the pseudoautosomal regions that are heterozygous. It checks a female call: a male array that APT calls female reads near zero, and a female array well above it. For an array APT calls male it is zero by construction, because APT calls these probe sets as one copy from its own sex call; apt_xy_ratio is the signal behind that call.	
 plates.genotyping	plate_id	1	id	plate				collect_arrays	Physical plate barcode from the arrays' own reports.	
 plates.genotyping	n_submitted		int	plate				collect_arrays	Submitted arrays assigned to the plate.	
 plates.genotyping	n_assessed		int	plate				collect_arrays	Arrays with both a Dish QC value and a Step 1 call rate.	
@@ -64,7 +66,7 @@ probeset_alleles.genotyping	hg19_alts		category	allele				collect_probe_alleles	
 probeset_alleles.genotyping	hg19_allele_index		int	allele				collect_probe_alleles	Original index of the target ALT. Zero identifies the original reference.	
 probeset_alleles.genotyping	lift_flip		bool	allele				collect_probe_alleles	The liftover plugin emitted the FLIP flag.	
 probeset_alleles.genotyping	lift_swap		int	allele				collect_probe_alleles	Value of the liftover plugin SWAP tag. Minus one identifies a new reference.	
-probeset_alleles.genotyping	lift_status		category	allele				collect_probe_alleles	Liftover outcome of this allele.	lifted
+probeset_alleles.genotyping	lift_status		category	allele				collect_probe_alleles	GRCh38 projection of this measured allele: lifted by the chain, or an MT record carried across to chrM at its own position.	lifted|rcrs_identity
 probeset_alleles.genotyping	vendor_annotation		id	allele				collect_probe_alleles	Basename of the annotation database supplied to the exporter. Its digest is in the run record.	
 probeset_alleles.genotyping	vendor_strand_raw		category	allele				collect_probe_alleles	Strand in the vendor annotation.	
 probeset_alleles.genotyping	vendor_strand_vs_dbsnp_raw		category	allele				collect_probe_alleles	Vendor strand relative to dbSNP.	

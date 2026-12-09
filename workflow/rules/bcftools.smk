@@ -7,10 +7,19 @@ rule format_vcf:
     input:
         vcf=rules.make_vcf.output.vcf_file,
         donors=rules.map_donors.output.mapping,
+        # The kept report outlives this rule's temporary inputs, so its time is
+        # left out of the comparison: a kept copy newer than the delivered VCFs
+        # would otherwise plan APT and every rule after it again. The awk
+        # script writes genotypes, so an edit to it still runs this rule.
+        report=ancient(qc_dir / "apt/AxiomGT1.report.txt"),
+        ploidy=scripts_dir / "measured_ploidy.awk",
         intxy_map=rules.prepare_chromosome_maps.output.intxy_map,
         int_fai_hg19=rules.prepare_int_fai.output.int_fai,
     output:
         vcf_hg19=temp(out_dir / "format/combined.hg19.vcf"),
+        # Each array's X calls outside the pseudoautosomal regions as APT
+        # made them, before the ploidy rule changes any, for the arrays table.
+        x_counts=qc_dir / "apt/x_nonpar_calls.raw.tsv",
     log:
         logs / "format_vcf.log",
     container:
@@ -21,8 +30,9 @@ rule format_vcf:
         # is spelled UNKNOWNPOSITION by APT 2.10.2.x but UKNOWNPOSITION (sic)
         # by 2.10.0, and the marker line is otherwise invalid (POS 0, an
         # overflowed CHROM), so bcftools chokes on it if it survives. Match
-        # the common substring to catch both spellings.
-        grep -v KNOWNPOSITION {input.vcf} \
+        # the common substring to catch both spellings. The awk script also
+        # writes chrX, chrY and MT calls at their ploidy (measured_ploidy.awk).
+        awk -v x_counts={output.x_counts:q} -f {input.ploidy:q} {input.report:q} {input.vcf:q} \
             | bcftools reheader --fai {input.int_fai_hg19} \
             | bcftools reheader -s {input.donors} \
             | bcftools annotate --rename-chrs {input.intxy_map} \

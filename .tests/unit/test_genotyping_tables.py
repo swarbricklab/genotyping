@@ -34,18 +34,35 @@ def test_arrays(tmp_path):
         ],
         ["007"],
     )
+    x_raw = tmp_path / "x_raw"
+    x_raw.write_text(
+        "cel_file\tn_x_nonpar_called_raw\tn_x_nonpar_het_raw\n"
+        "a.CEL\t4\t1\nb.CEL\t0\t0\n"
+    )
     output = tmp_path / "out.tsv"
-    collect(sample_map, iids, report, path, output)
+    collect(sample_map, iids, report, path, output, x_raw=x_raw)
     with output.open() as stream:
         a, b = csv.DictReader(stream, delimiter="\t")
-    assert (a["array_id"], a["plink_iid"], a["share_x_het"]) == ("007", "007", "1.0")
+    assert (a["array_id"], a["plink_iid"], a["share_x_nonpar_het_raw"]) == (
+        "007",
+        "007",
+        "0.25",
+    )
     assert (
         a["n_autosomal_het"]
         == a["n_autosomal_missing"]
         == a["n_x_diploid_called"]
+        == a["n_x_haploid_called"]
         == "1"
     )
     assert b["apt_reported"] == "false" and b["n_autosomal_called"] == ""
+    # No call outside the pseudoautosomal regions gives no share.
+    assert (b["n_x_nonpar_called_raw"], b["share_x_nonpar_het_raw"]) == ("0", "")
+    x_raw.write_text(
+        "cel_file\tn_x_nonpar_called_raw\tn_x_nonpar_het_raw\nother.CEL\t1\t0\n"
+    )
+    with pytest.raises(ValueError, match="Unexpected"):
+        collect(sample_map, iids, report, path, output, x_raw=x_raw)
     report.write_text("cel_files\tcomputed_gender\nother.CEL\tmale\n")
     with pytest.raises(ValueError, match="Unexpected"):
         collect(sample_map, iids, report, path, output)

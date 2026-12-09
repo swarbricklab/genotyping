@@ -27,6 +27,12 @@ CNA profiling. **To reproduce the published (manuscript) results, use `v1.0.0`.*
   of `Recommended.ps` as `ps-classification` lists them. `otv-caller` no longer
   calls them again, and no probe set is removed or added back after the
   classification. Every genotype is the calling step's, as before.
+- **Default calls, on chrX, chrY and chrMT.** Each array's calls are written
+  at the number of copies it carries, by the sex APT calls: one allele on chrX
+  and chrY outside the pseudoautosomal regions for an array called male, and on
+  chrMT for every array. chrY calls of an array not called male, and chrX
+  calls outside the pseudoautosomal regions of an array of unknown sex, are
+  missing.
 - **Sample sheet:** the id column is `sample_id`, with one row and one id per
   array. A sheet with a `donor` column stops at load; rename the column and give
   each CEL file its own id.
@@ -59,6 +65,11 @@ CNA profiling. **To reproduce the published (manuscript) results, use `v1.0.0`.*
   per array, per probe set and per delivered allele.
 - The vendor's allele statements in the allele table, and the optional key
   `refs.apt.discrepancies`.
+- Each array's chrX calls outside the pseudoautosomal regions as APT made
+  them (`qc/apt/x_nonpar_calls.raw.tsv`), and in the arrays table their count,
+  heterozygous count and share, which checks a female call by APT. The arrays
+  table counts the haploid chrX calls delivered, in place of the heterozygous
+  share of the diploid ones.
 - The Dish QC and Step 1 call-rate reports kept under `qc/dish/` and
   `qc/step1/`. Each array's Dish QC value and Step 1 call rate, with the
   outcome of each sample gate, as columns of the arrays table, which keeps a row

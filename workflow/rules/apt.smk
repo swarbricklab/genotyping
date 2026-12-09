@@ -62,9 +62,11 @@ rule ps_metrics:
     container:
         apt_container
     shell:
-        # --special-snps / --use-ssp handle chrX/Y/MT/PAR probesets, and
-        # --do-pHW adds the Hardy-Weinberg metric, matching the Best-Practices
-        # (and cna_profiler) SNP QC.
+        # --summary-file, --report-file and --special-snps let ps-metrics judge
+        # chrX/Y/MT/PAR probesets by sex, as the Best-Practices SNP QC asks.
+        # --do-pHW keeps the Hardy-Weinberg metric. --use-ssp adds the metrics
+        # for building SNP-specific priors; it changes no classification and
+        # is kept to match cna_profiler.
         """
         ps-metrics --posterior-file {input.axiom_snp_posteriors} \
             --call-file {input.axiom_calls} \

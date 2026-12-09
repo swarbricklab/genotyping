@@ -26,8 +26,6 @@ METRICS = {
 STAGES = (
     "attempted",
     "recommended",
-    "otv_kept",
-    "otv_removed",
     "unknown_position",
     "exported_hg19",
     "lifted_hg38",
@@ -87,7 +85,7 @@ def unique(sequence, name):
 
 def collect(inputs, output, log):
     submitted, n_qc = cdf_names(inputs.cdf)
-    flags = {k: unique(ids(inputs[k]), k) for k in STAGES[:4]}
+    flags = {k: unique(ids(inputs[k]), k) for k in STAGES[:2]}
     metadata = {}
     with gzip.open(inputs.performance, "rt") as source:
         rows = csv.DictReader(
@@ -105,18 +103,13 @@ def collect(inputs, output, log):
                 "" if row[k] in {"NA", "NaN", "nan", "---"} else row[k]
                 for k in METRICS.values()
             )
-    for k in STAGES[4:]:
+    for k in STAGES[2:]:
         flags[k] = unique((key for key, _ in records(inputs[k])), k)
     for stage, members in flags.items():
         if members - submitted:
             raise ValueError("Unknown CDF probe in " + stage)
-    if (
-        flags["otv_kept"] & flags["otv_removed"]
-        or (flags["otv_kept"] | flags["otv_removed"]) - flags["recommended"]
-    ):
-        raise ValueError("Inconsistent OTV lists")
     for base, first, second in [
-        ("otv_kept", "unknown_position", "exported_hg19"),
+        ("recommended", "unknown_position", "exported_hg19"),
         ("exported_hg19", "lifted_hg38", "lift_rejected"),
     ]:
         if flags[first] & flags[second] or flags[first] | flags[second] != flags[base]:
@@ -134,10 +127,6 @@ def collect(inputs, output, log):
                 outcome = "lift_rejected"
             elif probe in flags["unknown_position"]:
                 outcome = "unknown_position"
-            elif probe in flags["otv_removed"]:
-                outcome = "otv_removed"
-            elif probe in flags["recommended"]:
-                outcome = "no_otv_decision"
             elif probe in metadata:
                 outcome = "not_recommended"
             elif probe in flags["attempted"]:

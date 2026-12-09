@@ -36,7 +36,6 @@ record_logs = {
     "apt-genotype-axiom": rules.apt.log.axiom,
     "ps-metrics": rules.ps_metrics.log.ps,
     "ps-classification": rules.ps_classification.log.ps,
-    "otv-caller": rules.otv_caller.log.otv,
     "apt-format-result": rules.make_vcf.log.apt,
 }
 
@@ -92,14 +91,8 @@ rule write_run_record:
         lift_version=rules.liftover_version.output[0],
         vcf_axes=expand(qc_dir / "axes/{build}.txt", build=["hg19", "hg38"]),
         matrices=list(rules.keep_apt_calls.output)
-        + list(rules.keep_otv_calls.output)
-        + (
-            list(rules.keep_apt_models.output) + list(rules.keep_otv_models.output)
-            if keep_summaries_and_models
-            else []
-        ),
+        + (list(rules.keep_apt_models.output) if keep_summaries_and_models else []),
         qc_tables=[
-            rules.collect_array_calls.output.table,
             rules.collect_arrays.output.table,
             rules.collect_arrays.output.plates,
             rules.collect_probesets.output.table,

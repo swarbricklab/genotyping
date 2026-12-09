@@ -69,9 +69,8 @@ properties:
         type: boolean
         default: true
         description: >-
-          Keep the signal summaries and cluster models of the calling step and
-          of the OTV step (true, the default), or only their calls and
-          confidences (false).
+          Keep the signal summaries and cluster models of the calling step
+          (true, the default), or only its calls and confidences (false).
   outs:
     type: object
     properties:

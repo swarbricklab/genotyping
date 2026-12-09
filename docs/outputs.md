@@ -20,9 +20,7 @@ The probe set lists stay plain text (a `probeset_id` header, then one id per lin
 | `qc/snpolisher/metrics.txt.gz` | `ps-metrics` | One row per probe set: call rate (`CR`), cluster separation (`FLD`, `HomFLD`, `HetSO`, `HomRO`), genotype counts and Hardy-Weinberg statistics. Less APT's time line (below) |
 | `qc/snpolisher/Ps.performance.txt.gz` | `ps-classification` | The same metrics with each probe set's class (`ConversionType`), whether it is the best probe set of its SNP (`BestProbeset`) and whether it is recommended (`BestandRecommended`). Less APT's time line (below) |
 | `qc/snpolisher/<class>.ps` | `ps-classification` | For each class, the probe sets of that class that are their SNP's best probe set: `PolyHighResolution`, `NoMinorHom`, `MonoHighResolution`, `Hemizygous`, `OffTargetVariant` (`OTV` in `ConversionType`), `CallRateBelowThreshold` and `Other` |
-| `qc/snpolisher/Recommended.ps` | `ps-classification` | The probe sets of the recommended classes (`PolyHighResolution`, `NoMinorHom`, `MonoHighResolution` and `Hemizygous`), which `otv-caller` reads |
-| `qc/snpolisher/OTV.keep.ps` | `otv-caller` | The probe sets `apt-format-result` writes to the VCF, one record each |
-| `qc/snpolisher/OTV.remove.ps` | `otv-caller` | The recommended probe sets it removes |
+| `qc/snpolisher/Recommended.ps` | `ps-classification` | The probe sets of the recommended classes (`PolyHighResolution`, `NoMinorHom`, `MonoHighResolution` and `Hemizygous`), which `apt-format-result` writes to the VCF, one record each |
 | `qc/liftover/reject.vcf.gz` | `bcftools +liftover` | The records of the hg19 VCF that cannot be lifted to hg38, as the plugin's `--reject` option writes them: at their hg19 positions, with `chr` names. The plugin in the pinned image gives no reason |
 
 The three APT reports and the two metric tables begin with APT's `#%` header lines.
@@ -30,7 +28,7 @@ The workflow leaves out the one that holds the time the tool ran, `#%affymetrix-
 
 ## Run record
 
-`qc/run.json` identifies the CELs, kit library, references, calling cohort and tool versions used for genotyping. The kit library is the argument file of each APT step (Dish QC, the Step 1 call rate and the Step 2 fit) with the library files it selects, and the special-SNP list that `ps-metrics` reads. Each VCF has separate digests for its sample columns, ordered sites and full records. Each retained call matrix names its row and column axes. The two steps have their own calls and confidences. The calling step supplies the genotypes in the VCF.
+`qc/run.json` identifies the CELs, kit library, references, calling cohort and tool versions used for genotyping. The kit library is the argument file of each APT step (Dish QC, the Step 1 call rate and the Step 2 fit) with the library files it selects, and the special-SNP list that `ps-metrics` reads. Each VCF has separate digests for its sample columns, ordered sites and full records. Each retained call matrix names its row and column axes. The calling step supplies the genotypes in the VCF.
 
 The run ID is a digest of the module and units version, inputs, tools and parameters. Compare the recorded workflow commit and product digests as well when combining runs. The commit is read when the record is written, so it names the code that wrote the outputs, and a move of the module's pin that changes no rule and no script plans nothing over a finished run. For a source archive without Git metadata the commit is unavailable. The parameters listed are those the run reads from its config and argument file, among them the sample QC gates (`qc.*`); the options the rules pass to the tools are fixed in the rules, and the commit names them. `inputs.calling_cohort` names the arrays submitted in the sample sheet, before the gates remove any.
 
@@ -69,21 +67,15 @@ The record of a run on the 20-array test set looks as follows, abridged: `"…"`
 ## Call evidence
 
 The workflow also keeps the matrices behind each call: the calls, their confidences, the signal summaries and the cluster models.
-Two steps write them, and each step's files go in their own folder under `qc/`, under the tool's own names:
-
-- the calling step, `apt-genotype-axiom`, calls every probe set on every array that reaches it (`qc/apt/`);
-- the OTV step, `otv-caller` from SNPolisher, calls the probe sets of `Recommended.ps` again from the calling step's results and keeps those it does not remove (`qc/otv_caller/`).
-
-`apt-format-result` writes the VCFs' genotypes from the calling step's results: `otv-caller` does not write its calls back to them (its `--update-blob` is off), and the workflow passes on only its keep list.
-So the confidence of a genotype in the VCFs is the calling step's, and the OTV step's matrices are a second view of the same probe sets.
-`qc/array_calls.genotyping.tsv.gz` lists every call the OTV step gives otherwise (below).
-The calling step runs after the QC gates (see [Sample QC](run.md#sample-qc-axiom-best-practices)), so these matrices, that table and APT's report `qc/apt/AxiomGT1.report.txt` hold only the arrays the gates pass on to it.
+The calling step, `apt-genotype-axiom`, writes them for every probe set on every array that reaches it, and the workflow keeps them under `qc/apt/`, under the tool's own names.
+`apt-format-result` writes the VCFs' genotypes from the calling step's results, for the probe sets of `qc/snpolisher/Recommended.ps`, so the confidence of a genotype in the VCFs is read from `qc/apt/AxiomGT1.confidences.txt.gz`.
+The calling step runs after the QC gates (see [Sample QC](run.md#sample-qc-axiom-best-practices)), so these matrices and APT's report `qc/apt/AxiomGT1.report.txt` hold only the arrays the gates pass on to it.
 
 In the calls, confidences and signal summaries, each row is a probe set (one row per allele in the summaries), with its id in the first column, and each column is an array, headed by its CEL file name in the order of the header row.
-The cluster models and the BIC have one row per probe set and no column per array.
+The cluster models have one row per probe set and no column per array.
 The sample sheet links a CEL file name (the file name of `cel_files`) to the array's id (`sample_id`), which names its column in the VCFs.
 Each text matrix begins with the tool's `#%` header lines and is gzipped.
-The matrices are large: on 360 arrays the calling step's confidences are 2.4 GB of text and the OTV step's signal summaries 6.0 GB, and gzip takes the first to a tenth of that and the second to a half.
+The matrices are large: on 360 arrays the calling step's confidences are 2.4 GB of text, and gzip takes them to a tenth of that.
 
 | File | Step | Rows | What a value is |
 |---|---|---|---|
@@ -91,34 +83,11 @@ The matrices are large: on 360 arrays the calling step's confidences are 2.4 GB 
 | `qc/apt/AxiomGT1.confidences.txt.gz` | calling | as the calls | The confidence of the call, from 0 to 1: smaller is more confident. The calling step's argument file sets the cutoff (`brlmmp-MS` in the APT header), and the kit's Step 2 argument file sets 0.15. A no call also has a confidence value |
 | `qc/apt/AxiomGT1.snp-posteriors.txt.gz` | calling | one per probe set; the X, Y and MT probe sets have a row `<probeset_id>:1` with the model for one copy, and the Y and MT ones only that row | The cluster model of each genotype (`BB`, `AB`, `AA`) and `CV`, each as the numbers of the `#%data-order` line |
 | `qc/apt/AxiomGT1.summary.txt.gz` | calling | two per probe set, `<probeset_id>-A` and `<probeset_id>-B` | The signal of each allele, as text |
-| `qc/otv_caller/OTV.calls.txt.gz` | OTV | the probe sets of `OTV.keep.ps`, in the calling step's order | The call, as a code: `0` AA, `1` AB, `2` BB, `-1` no call, `-2` the off-target variant cluster |
-| `qc/otv_caller/OTV.confidences.txt.gz` | OTV | as its calls | The confidence of its call, smaller more confident, written without trailing zeros (`0` for `0.00000`) |
-| `qc/otv_caller/OTV.snp-posteriors.txt.gz` | OTV | as its calls | The cluster models it fitted: `BB`, `AB`, `AA`, `CV` and `OTV` |
-| `qc/otv_caller/OTV.summary.txt.gz` | OTV | two per probe set, `<probeset_id>-A` and `<probeset_id>-B` | The signal of each allele, as text |
-| `qc/otv_caller/OTV.BIC.txt.gz` | OTV | one per probe set, with no array columns | `Best_prior` and `BIC`, otv-caller's choice of cluster model |
 
 What records when a tool ran is left out of each copy, so a rerun on the same CELs writes the same bytes: APT's time line in each text matrix and the `#%guid=` line of `AxiomGT1.snp-posteriors.txt` (a new id on every run).
 The calling step's binary call file for Axiom Analysis Suite (`All_genotypes_by_snps.CHP.bin`, 6.4 GB on 360 arrays), from which `apt-format-result` reads the calls, is not kept: `AxiomGT1.calls.txt.gz` holds the same calls.
 
-The calls and confidences are always kept. The signal summaries and cluster models of both steps, the larger part, can be left out with `qc.keep_summaries_and_models: false` (see the [config template](../config/template.yaml)).
-
-### Calls the OTV step gives otherwise
-
-`qc/array_calls.genotyping.tsv.gz` has one row for each call that the two steps' call matrices give differently, a no call at either step included.
-A call the OTV step gives alike, and a probe set it does not keep, has no row.
-It says which genotypes of the VCFs the OTV step would have called otherwise, and so where a confidence read from the OTV step's matrix describes another call than the VCFs'.
-Where the two steps agree on every call, the table has its header and no row.
-It is keyed by `array_id` (the sheet's id) and `probeset_id`, in that order, with the rows in byte order of the key, and `workflow/schemas/qc_columns.tsv` defines its columns:
-
-| Column | Holds |
-|---|---|
-| `array_id` | The array's id in the sample sheet |
-| `probeset_id` | The probe set |
-| `apt_call_raw` | The calling step's call, in its codes: the call in the VCFs |
-| `otv_call_raw` | The OTV step's call, in its codes |
-
-For example, a row `ARRAY-1	AX-100	1	-2` says that the VCFs give array `ARRAY-1` the heterozygous call of the calling step at `AX-100`, and that the OTV step put the array in the off-target variant cluster there.
-The OTV step also gives most of the calls it leaves alike another confidence, since it fits its clusters again. The table does not list those: the confidence of a genotype in the VCFs is read from `qc/apt/AxiomGT1.confidences.txt.gz`, and the OTV step's own from `qc/otv_caller/OTV.confidences.txt.gz`.
+The calls and confidences are always kept. The signal summaries and cluster models, the larger part, can be left out with `qc.keep_summaries_and_models: false` (see the [config template](../config/template.yaml)).
 
 ## Array and probe QC tables
 
@@ -130,7 +99,7 @@ The table also holds each array's Dish QC value and Step 1 call rate, read from 
 
 `qc/plates.genotyping.tsv` has one row per plate barcode in those reports: the arrays submitted on the plate, those with both values, those passing both gates and their share of the submitted arrays, and the mean Step 1 call rate of the passing arrays. It groups by the barcode each CEL file carries, where `qc/plate_qc.csv` groups by the sample sheet's optional `plate` column and decides whether a plate passes. An array with no plate barcode has no plate row.
 
-Each named unit of the selected array CDF has one row in `qc/probesets.genotyping.tsv.gz`, including units absent from the native calls. The collector log counts the CDF's separately indexed, unnamed QC units. The table records the classification, recommendation, OTV decisions, export to hg19 and outcome of liftover for each probe. The delivered genotypes come from the calling batch. OTV supplies the keep list for export.
+Each named unit of the selected array CDF has one row in `qc/probesets.genotyping.tsv.gz`, including units absent from the native calls. The collector log counts the CDF's separately indexed, unnamed QC units. The table records the classification, recommendation, export to hg19 and outcome of liftover for each probe. The delivered genotypes come from the calling batch, for the probe sets of the recommended list.
 
 Join a probe's outcome first on `probeset_id`. Each lifted ALT has its own row in `qc/probeset_alleles.genotyping.tsv.gz`, keyed by `probeset_id` and the one-based `alt_index`. The hg19 allele list and `hg19_allele_index` trace that ALT back to the source allele, including an original reference allele at index zero. A rejected probe has no allele row. The four tables are recorded in `qc/run.json`, and so are the QC front end's `qc/dqc_summary.csv`, `qc/call_rate_summary.csv` and `qc/plate_qc.csv`, each by its digest.
 

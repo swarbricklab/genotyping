@@ -1,8 +1,4 @@
 table	column	key_position	type	unit	numerator	denominator	blind_to	written_by	definition	values
-array_calls.genotyping	array_id	1	id	call				collect_array_calls	The array's id in the sample sheet, which names its column in the VCFs; the call matrices name the array by its CEL file name, mapped through sample_map.txt.	
-array_calls.genotyping	probeset_id	2	id	call				collect_array_calls	The probe set's id, as APT writes it.	
-array_calls.genotyping	apt_call_raw		category	call				collect_array_calls	The calling step's call, as apt-genotype-axiom writes it in AxiomGT1.calls.txt and as the VCFs give it: -1 no call, 0 AA, 1 AB, 2 BB.	-1|0|1|2
-array_calls.genotyping	otv_call_raw		category	call			the probe sets otv-caller does not keep: it writes no call for them, so they have no row	collect_array_calls	The OTV step's call, as otv-caller writes it in OTV.calls.txt: -2 a call in the off-target variant cluster, -1 no call, 0 AA, 1 AB, 2 BB.	-2|-1|0|1|2
 arrays.genotyping	array_id	1	id	array				collect_arrays	Submitted array ID used for the VCF sample.	
 arrays.genotyping	cel_file		id	array				collect_arrays	Submitted CEL filename.	
 arrays.genotyping	plink_iid		id	array				collect_arrays	IID from the second column of the ID map.	
@@ -48,13 +44,11 @@ probesets.genotyping	classification		category	probeset				collect_probesets	Conv
 probesets.genotyping	best_raw		category	probeset				collect_probesets	BestProbeset as reported by ps-classification.	
 probesets.genotyping	attempted		bool	probeset				collect_probesets	An APT call matrix row exists for this CDF unit.	
 probesets.genotyping	recommended		bool	probeset				collect_probesets	Member of Recommended.ps.	
-probesets.genotyping	otv_kept		bool	probeset				collect_probesets	Member of the OTV keep list.	
-probesets.genotyping	otv_removed		bool	probeset				collect_probesets	Member of the OTV remove list.	
 probesets.genotyping	unknown_position		bool	probeset				collect_probesets	Exported by APT with the unknown-position marker.	
 probesets.genotyping	exported_hg19		bool	probeset				collect_probesets	A delivered hg19 VCF record exists.	
 probesets.genotyping	lifted_hg38		bool	probeset				collect_probesets	A delivered hg38 VCF record exists.	
 probesets.genotyping	lift_rejected		bool	probeset				collect_probesets	A record in the liftover reject VCF exists.	
-probesets.genotyping	outcome		category	probeset				collect_probesets	Last observed outcome for the submitted probe.	lifted|lift_rejected|unknown_position|otv_removed|no_otv_decision|not_recommended|unclassified|absent_from_calls
+probesets.genotyping	outcome		category	probeset				collect_probesets	Last observed outcome for the submitted probe.	lifted|lift_rejected|unknown_position|not_recommended|unclassified|absent_from_calls
 probesets.genotyping	reject_reason		category	probeset				collect_probesets	Reject FILTER when the plugin supplied a reason.	
 probeset_alleles.genotyping	probeset_id	1	id	allele				collect_probe_alleles	Probe ID common to both builds.	
 probeset_alleles.genotyping	alt_index	2	int	allele				collect_probe_alleles	One-based target ALT index.	

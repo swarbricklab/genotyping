@@ -484,6 +484,10 @@ preflight() {
             probe="$(mktemp -d)"
             ver="$(cd "$probe" && singularity exec "$probe_target" apt-genotype-axiom --version 2>&1 \
                 | grep -m1 'Version:' || true)"
+            # Dish QC runs apt-geno-qc-axiom, which APT 2.10 does not have.
+            if [[ -n "$ver" ]] && ! (cd "$probe" && singularity exec "$probe_target" sh -c 'command -v apt-geno-qc-axiom') > /dev/null 2>&1; then
+                bad "$apt has no apt-geno-qc-axiom, which the dqc rule runs: this release needs APT 2.12.0 or later"
+            fi
             rm -rf "$probe"
             if [[ -n "$ver" ]]; then
                 ok "$ident"

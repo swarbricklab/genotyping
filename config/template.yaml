@@ -38,10 +38,8 @@ containers:
   # Snakemake runs every container through Singularity, even docker:// ones.
   #
   # There is no default: containers.apt must be set, or the workflow stops
-  # immediately with an error. For the manuscript's calling step, build APT
-  # 2.10.0:
-  #
-  #   ./modules/genotyping/prep.sh --configfile config/genotyping/config.yaml --apt-version 2.10.0
+  # immediately with an error. This release needs APT 2.12.0. The manuscript's
+  # calling step used APT 2.10.0 with release v1.0.0.
   apt:
 
 # References

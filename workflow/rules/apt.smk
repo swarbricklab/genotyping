@@ -10,10 +10,18 @@ rule apt:
         library=lambda w: list(
             apt_library(config["refs"]["apt"]["step2_arg_file"]).values()
         ),
-        # QC-passing samples from the Best-Practices front-end (qc.smk), not the
-        # raw list -- Dish QC + call-rate + plate QC have already removed
-        # failing samples so they cannot contaminate the batch clustering.
-        cel_list=rules.plate_qc.output.cel_list,
+        # The CEL list of the last gate that can remove an array, so failing
+        # arrays cannot enter the batch clustering. A gate that only flags passes
+        # the same arrays in the same order, so apt does not wait for it.
+        cel_list=(
+            rules.plate_qc.output.cel_list
+            if _exclude_failing_call_rate or _exclude_failing_plates
+            else (
+                rules.filter_dqc.output.cel_list
+                if _exclude_failing_dqc
+                else rules.list_cel_files.output.cel_list
+            )
+        ),
         arg_file=config["refs"]["apt"]["step2_arg_file"],
     output:
         axiom_calls=temp(out_dir / "apt/AxiomGT1.calls.txt"),

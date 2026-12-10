@@ -2,7 +2,7 @@
 {% block content %}
 <h2>Variants</h2>
 
-<h3>Overall</h3>
+<h3>Overall (autosomes)</h3>
 <table class="kv">
   <tr><th>records</th><td>{{ sn.get('number of records', '-') }}</td></tr>
   <tr><th>SNPs</th><td>{{ sn.get('number of SNPs', '-') }}</td></tr>
@@ -25,7 +25,7 @@
   </tbody>
 </table>
 
-<h3>Per sample</h3>
+<h3>Per sample (autosomes)</h3>
 {% if psc %}
 <input type="text" data-filter="psc" placeholder="filter..." class="filter">
 <table id="psc" class="sortable">

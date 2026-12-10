@@ -9,11 +9,17 @@ distributions are CSS bars and the relatedness matrix is a colour-shaded table.
 import gzip
 import re
 import shutil
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
 from jinja2 import Environment, FileSystemLoader, select_autoescape
+
+# array_sheet sits beside this script, on the module search path Snakemake
+# gives a script. The PSAM names an array by plink_id(sample_id).
+sys.dont_write_bytecode = True
+from array_sheet import plink_id  # noqa: E402
 
 # --------------------------------------------------------------------------- #
 # Snakemake I/O
@@ -83,14 +89,14 @@ def parse_gtcheck(path):
     rows = []
     try:
         for line in Path(path).read_text().splitlines():
-            # modern bcftools: 'DCv2\t<query>\t<genotyped>\t<discordance>\t<avg_depth>\t<nsites>'
+            # bcftools 1.21: 'DCv2\t<query>\t<genotyped>\t<discordance>\t<average -log P(HWE)>\t<sites compared>\t<matching genotypes>'
             if line.startswith("DC") and "\t" in line:
                 f = line.split("\t")
                 if len(f) >= 6:
                     try:
                         rows.append({"a": f[1], "b": f[2],
                                      "discordance": float(f[3]),
-                                     "sites": int(float(f[-1]))})
+                                     "sites": int(float(f[5]))})
                     except ValueError:
                         continue
     except Exception as e:  # noqa: BLE001
@@ -105,11 +111,19 @@ def count_chroms(vcf_gz):
         with gzip.open(vcf_gz, "rt") as fh:
             for line in fh:
                 if line and line[0] != "#":
-                    c = line[: line.index("\t")]
+                    c = chrom_name(line[: line.index("\t")])
                     counts[c] = counts.get(c, 0) + 1
     except Exception as e:  # noqa: BLE001
         log(f"WARN could not scan {vcf_gz}: {e}")
     return counts
+
+
+def chrom_name(c):
+    """One name per chromosome across the builds: the hg19 VCF writes 1 and
+    MT, the hg38 VCF chr1 and chrM."""
+    c = str(c)
+    c = c[3:] if c.startswith("chr") else c
+    return "chr" + ("M" if c == "MT" else c)
 
 
 def chrom_sort_key(c):
@@ -138,7 +152,7 @@ for _, r in donors.iterrows():
 dqc = safe_read_csv(inp.dqc_summary)
 crs = safe_read_csv(inp.call_rate_summary)
 plate = safe_read_csv(inp.plate_qc)
-psam = safe_read_csv(inp.psam, sep="\t")
+psam = safe_read_csv(inp.psam, sep="\t", dtype=str)
 
 sn, psc = parse_bcftools_stats(inp.stats)
 gt = parse_gtcheck(inp.gtcheck)
@@ -177,10 +191,13 @@ for bn, sample in bn2sample.items():
         "sample": sample,
         "plate": bn2plate.get(bn, "plate1"),
         "dqc": dqc_by_bn.get(bn),
-        "dqc_pass": bool(dqcpass_by_bn.get(bn, True)),
+        # None when the array did not reach the step: with
+        # qc.exclude_failing_dqc true, an array under the Dish QC threshold
+        # has no call rate.
+        "dqc_pass": bool(dqcpass_by_bn[bn]) if bn in dqcpass_by_bn else None,
         "call_rate": cr_by_bn.get(bn),
-        "cr_pass": bool(crpass_by_bn.get(bn, True)),
-        "sex": sex_by_sample.get(sample, "?"),
+        "cr_pass": bool(crpass_by_bn[bn]) if bn in crpass_by_bn else None,
+        "sex": sex_by_sample.get(plink_id(sample), "?"),
         "n_het": p.get("nHets"),
         "n_missing": p.get("nMissing"),
         "het_hom": het_hom,
@@ -190,7 +207,8 @@ samples.sort(key=lambda s: s["sample"])
 # QC funnel
 n_total = len(bn2sample)
 n_dqc = int(dqc["passed"].sum()) if ("passed" in dqc.columns and not dqc.empty) else n_total
-n_cr = int(crs["passed"].sum()) if ("passed" in crs.columns and not crs.empty) else n_total
+# Arrays that pass both gates, as plate_qc counts a passing array.
+n_cr = sum(1 for s in samples if s["dqc_pass"] and s["cr_pass"])
 n_final = len(psc_by_sample) or n_total
 funnel = [("Samples in", n_total), ("Pass Dish QC", n_dqc),
           ("Pass call rate", n_cr), ("Genotyped", n_final)]
@@ -232,6 +250,10 @@ per_chrom = [{"chrom": c, "hg19": chroms19.get(c, 0), "hg38": chroms38.get(c, 0)
 
 apt = cfg.get("refs", {}).get("apt", {})
 qc = cfg.get("qc", {})
+# The gates whose switch keeps an array under the threshold in the VCF, flagged.
+kept_failing = [label for key, label in [("exclude_failing_dqc", "Dish QC"),
+                                         ("exclude_failing_call_rate", "call rate")]
+                if not qc.get(key, True)]
 provenance = {
     "generated": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
     "container_apt": cfg.get("containers", {}).get("apt", "?"),
@@ -262,7 +284,7 @@ ctx = dict(generated=provenance["generated"], overview=overview, funnel=funnel,
            samples=samples, plate=plate.to_dict("records") if not plate.empty else [],
            per_chrom=per_chrom, sn=sn, psc=psc.to_dict("records") if not psc.empty else [],
            rel_labels=rel_labels, rel_matrix=rel_matrix, rel_flags=rel_flags,
-           provenance=provenance)
+           provenance=provenance, kept_failing=kept_failing)
 
 report_dir.mkdir(parents=True, exist_ok=True)
 (report_dir / "assets").mkdir(exist_ok=True)

@@ -4,6 +4,9 @@
 
 <p class="note">
   Dish QC threshold {{ provenance.dqc_threshold }}; call-rate threshold {{ provenance.call_rate_threshold }}%.
+  {% if kept_failing %}This run keeps an array under the {{ kept_failing|join(" or ") }} threshold, genotyped and flagged FAIL.{% endif %}
+  A dash marks a step the array did not reach, or an array not in the VCF.
+  het, missing and het/hom count the array's genotypes on the autosomes.
   Click a column header to sort; type to filter.
 </p>
 <input type="text" data-filter="qc" placeholder="filter samples..." class="filter">
@@ -23,9 +26,9 @@
       <td>{{ s.sample }}</td>
       <td>{{ s.plate }}</td>
       <td data-sort="{{ s.dqc if s.dqc is not none else -1 }}">{{ "%.4f"|format(s.dqc) if s.dqc is not none else "-" }}</td>
-      <td class="{{ 'pass' if s.dqc_pass else 'fail' }}">{{ "pass" if s.dqc_pass else "FAIL" }}</td>
+      {% if s.dqc_pass is none %}<td>-</td>{% else %}<td class="{{ 'pass' if s.dqc_pass else 'fail' }}">{{ "pass" if s.dqc_pass else "FAIL" }}</td>{% endif %}
       <td data-sort="{{ s.call_rate if s.call_rate is not none else -1 }}">{{ "%.3f"|format(s.call_rate) if s.call_rate is not none else "-" }}</td>
-      <td class="{{ 'pass' if s.cr_pass else 'fail' }}">{{ "pass" if s.cr_pass else "FAIL" }}</td>
+      {% if s.cr_pass is none %}<td>-</td>{% else %}<td class="{{ 'pass' if s.cr_pass else 'fail' }}">{{ "pass" if s.cr_pass else "FAIL" }}</td>{% endif %}
       <td>{{ s.sex }}</td>
       <td data-sort="{{ s.n_het if s.n_het is not none else -1 }}">{{ "{:,}".format(s.n_het) if s.n_het is not none else "-" }}</td>
       <td data-sort="{{ s.n_missing if s.n_missing is not none else -1 }}">{{ "{:,}".format(s.n_missing) if s.n_missing is not none else "-" }}</td>
@@ -38,13 +41,14 @@
 <h3>Plate QC</h3>
 {% if plate %}
 <table class="sortable">
-  <thead><tr><th>plate</th><th>total</th><th>passing</th><th>mean call rate</th><th>plate pass rate</th><th>passed</th></tr></thead>
+  <thead><tr><th>plate</th><th>total</th><th>passing</th><th>mean call rate</th><th>plate pass rate</th><th>passed</th><th>high quality</th></tr></thead>
   <tbody>
     {% for p in plate %}
     <tr>
       <td>{{ p.plate }}</td><td>{{ p.n_total }}</td><td>{{ p.n_pass }}</td>
       <td>{{ p.mean_call_rate }}</td><td>{{ p.plate_pass_rate }}</td>
       <td class="{{ 'pass' if p.passed in [true, 'True', 'true'] else 'fail' }}">{{ p.passed }}</td>
+      <td>{{ p.high_quality }}</td>
     </tr>
     {% endfor %}
   </tbody>

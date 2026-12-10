@@ -6,7 +6,7 @@
   <div class="card"><span class="num">{{ overview.n_samples }}</span><span class="lbl">samples</span></div>
   <div class="card"><span class="num">{{ "{:,}".format(overview.n_records_hg19) }}</span><span class="lbl">variants (hg19)</span></div>
   <div class="card"><span class="num">{{ "{:,}".format(overview.n_records_hg38) }}</span><span class="lbl">variants (hg38)</span></div>
-  <div class="card"><span class="num">{{ overview.ts_tv }}</span><span class="lbl">Ts/Tv</span></div>
+  <div class="card"><span class="num">{{ overview.ts_tv }}</span><span class="lbl">Ts/Tv (autosomes)</span></div>
 </div>
 
 <h3>Sample QC funnel</h3>
@@ -20,6 +20,11 @@
   </tr>
   {% endfor %}
 </table>
+{% if kept_failing %}
+<p class="note">This run keeps an array under the {{ kept_failing|join(" or ") }} threshold:
+   it is genotyped and flagged FAIL on <a href="qc.html">Sample QC</a>, so more arrays are
+   genotyped than pass.</p>
+{% endif %}
 
 <h3>Sex calls</h3>
 <ul class="inline">

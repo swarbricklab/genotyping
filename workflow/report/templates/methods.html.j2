@@ -21,9 +21,10 @@
   <dt>Dish QC (DQC)</dt><dd>A 0&ndash;1 score of how well a sample's non-polymorphic
     probe intensities separate; computed before genotyping. Low DQC indicates a poor-quality array.</dd>
   <dt>Call rate</dt><dd>Fraction of probesets called (non-missing) for a sample.</dd>
-  <dt>Plate QC</dt><dd>Per-plate mean call rate and the fraction of samples passing, used to flag whole plates.</dd>
+  <dt>Plate QC</dt><dd>Per-plate mean call rate and the fraction of samples passing. A plate passes
+    on its mean call rate; a passing plate is high quality when its pass rate meets the pass-rate threshold.</dd>
   <dt>Discordance</dt><dd>A genotype-difference score between two samples over jointly-called
-    sites (<code>bcftools gtcheck</code>); higher = more different. An outlier-low value flags a
+    autosomal sites (<code>bcftools gtcheck</code>); higher = more different. An outlier-low value flags a
     possible duplicate / sample swap.</dd>
   <dt>Ts/Tv</dt><dd>Transition/transversion ratio &mdash; a genotyping-quality sanity check.</dd>
   <dt>het/hom</dt><dd>Heterozygous to homozygous call ratio per sample; outliers can indicate contamination.</dd>

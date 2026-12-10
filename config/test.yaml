@@ -4,7 +4,7 @@
 deps:
   # Sample sheet. See README for column specifications.
   #
-  # The CEL files it names are four hiPSC lines from GEO series GSE224950,
+  # The CEL files it names are the twenty hiPSC lines of GEO series GSE224950,
   # deposited by the Powell lab for Neavin et al. 2023. They are not shipped
   # here; fetch them with
   #
@@ -18,11 +18,11 @@ containers:
   # Image providing APT and SNPolisher. There is no public APT image (it is
   # proprietary), so build it locally before running the test:
   #
-  #   ./prep.sh --configfile config/test.yaml --apt-version 2.10.0
+  #   ./prep.sh --configfile config/test.yaml --apt-version 2.12.0
   #
-  # which builds the manuscript's calling version (2.10.0) and places it at the
-  # path below. See config/template.yaml and containers/apt/README.md.
-  apt: "containers/apt-2.10.0.sif"
+  # and places it at the path below. The Best-Practices QC front-end needs
+  # APT 2.12.0: it provides apt-geno-qc-axiom for Dish QC, which 2.10.x lacks. See config/template.yaml and containers/apt/README.md.
+  apt: "containers/apt-2.12.0.sif"
 
 # References
 refs:
@@ -43,9 +43,27 @@ refs:
   #
   # which reads arg_file below to decide where they go.
   apt:
+    # arg_file anchors the directory the other library files are resolved
+    # against; prep.sh reads it to decide where to download them. Genotyping
+    # itself uses the Step1/Step2 SNP-specific-priors arg files below.
     arg_file: "resources/axiom/Axiom_UKB_WCSG.r5.apt-genotype-axiom.AxiomCN_GT1.apt2.xml"
     ps2snp: "resources/axiom/Axiom_UKB_WCSG.r5.ps2snp_map.ps"
     annotation: "resources/axiom/Axiom_UKB_WCSG.na35.annot.db"
+    special_snps: "resources/axiom/Axiom_UKB_WCSG.r5.specialSNPs"
+    # Best-Practices QC/genotyping arg files (fetched by prep.sh --what resources):
+    dqc_arg_file: "resources/axiom/Axiom_UKB_WCSG.r5.apt-geno-qc.AxiomQC1.xml"
+    step1_arg_file: "resources/axiom/Axiom_UKB_WCSG_SNPSpecificPriors_Step1.r5.apt-genotype-axiom.AxiomGT1.apt2.xml"
+    step2_arg_file: "resources/axiom/Axiom_UKB_WCSG_SNPSpecificPriors_Step2.r5.apt-genotype-axiom.AxiomGT1.apt2.xml"
+
+# Quality control (Axiom Best Practices thresholds)
+qc:
+  dqc_threshold: 0.82            # drop samples with Dish QC below this
+  call_rate_threshold: 97.0      # drop samples with QC call rate (%) below this
+  plate_call_rate_threshold: 98.5  # a plate passes when the mean call rate of its passing samples is >= this
+  plate_pass_rate_threshold: 95.0  # a passing plate is high quality when >= this % of its samples pass
+  exclude_failing_plates: false  # advisory by default: flag but keep failing plates
+  exclude_failing_dqc: true      # false keeps a failing sample, flagged in dqc_summary.csv
+  exclude_failing_call_rate: true  # false keeps a failing sample, flagged in call_rate_summary.csv
 
 # Outputs
 outs:
@@ -53,4 +71,5 @@ outs:
   vcf_hg38: ".tests/integration/results/test.hg38.vcf.gz"
   psam: ".tests/integration/results/test.psam"
   id_map: ".tests/integration/results/id_map.tsv"
+  report: ".tests/integration/report"
   logs: "logs/genotyping"

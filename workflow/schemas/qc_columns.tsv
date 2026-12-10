@@ -1,0 +1,85 @@
+table	column	key_position	type	unit	numerator	denominator	blind_to	written_by	definition	values
+array_calls.genotyping	array_id	1	id	call				collect_array_calls	The array's id in the sample sheet, which names its column in the VCFs; the call matrices name the array by its CEL file name, mapped through sample_map.txt.	
+array_calls.genotyping	probeset_id	2	id	call				collect_array_calls	The probe set's id, as APT writes it.	
+array_calls.genotyping	apt_call_raw		category	call				collect_array_calls	The calling step's call, as apt-genotype-axiom writes it in AxiomGT1.calls.txt and as the VCFs give it unless the OTV recall recovered the probe set: -1 no call, 0 AA, 1 AB, 2 BB.	-1|0|1|2
+array_calls.genotyping	otv_call_raw		category	call			the probe sets otv-caller does not keep: it writes no call for them, so they have no row	collect_array_calls	The OTV recall's call, as otv-caller writes it in OTV.calls.txt for a probe set of the OffTargetVariant class: -2 a call in the off-target variant cluster, -1 no call, 0 AA, 1 AB, 2 BB. The VCFs give it for a recovered probe set, with -2 as a missing genotype.	-2|-1|0|1|2
+arrays.genotyping	array_id	1	id	array				collect_arrays	Submitted array ID used for the VCF sample.	
+arrays.genotyping	cel_file		id	array				collect_arrays	Submitted CEL filename.	
+arrays.genotyping	plink_iid		id	array				collect_arrays	IID from the second column of the ID map.	
+arrays.genotyping	apt_reported		bool	array				collect_arrays	The array occurs in the final-call APT report.	
+arrays.genotyping	exported_hg38		bool	array				collect_arrays	The array occurs in the hg38 VCF sample header.	
+arrays.genotyping	plate_id		id	array				collect_arrays	Physical plate barcode in the final-call report, or in the Step 1 or Dish QC report for an array that did not reach the calling step.	
+arrays.genotyping	well		id	array				collect_arrays	Peg well position on the reported plate.	
+arrays.genotyping	computed_gender		category	array				collect_arrays	Intensity-based gender in the final-call report.	
+arrays.genotyping	apt_call_rate		float	array				collect_arrays	APT final-call call_rate in its native units.	
+arrays.genotyping	apt_het_rate		float	array				collect_arrays	APT final-call het_rate in its native units.	
+arrays.genotyping	apt_hom_rate		float	array				collect_arrays	APT final-call hom_rate in its native units.	
+arrays.genotyping	apt_xy_ratio		float	array				collect_arrays	APT cn-probe-chrXY-ratio_gender_ratio.	
+arrays.genotyping	dish_qc		float	array				collect_arrays	Dish QC contrast in the Dish QC report (axiom_dishqc_DQC).	
+arrays.genotyping	dish_qc_pass		bool	array				collect_arrays	Dish QC at least qc.dqc_threshold, the Dish QC gate's test.	
+arrays.genotyping	step1_call_rate		float	array				collect_arrays	Call rate in percent in the Step 1 call-rate report; empty for an array the Dish QC gate removed.	
+arrays.genotyping	step1_pass		bool	array				collect_arrays	Step 1 call rate at least qc.call_rate_threshold, the call-rate gate's test.	
+arrays.genotyping	n_autosomal_called		int	array				collect_arrays	Exported hg38 autosomal records with a fully called genotype.	
+arrays.genotyping	n_autosomal_missing		int	array				collect_arrays	Exported hg38 autosomal records with one or more missing alleles.	
+arrays.genotyping	n_autosomal_het		int	array				collect_arrays	Fully called hg38 autosomal genotypes with distinct alleles.	
+arrays.genotyping	n_x_diploid_called		int	array				collect_arrays	Exported hg38 chromosome X records with a fully called diploid genotype.	
+arrays.genotyping	n_x_haploid_called		int	array				collect_arrays	Exported hg38 chromosome X records with a called haploid genotype: on an array APT calls male, the calls outside the pseudoautosomal regions.	
+arrays.genotyping	n_x_nonpar_called_raw		int	array				collect_arrays	Chromosome X records outside the GRCh37 pseudoautosomal regions with a fully called genotype as APT made it, counted before the workflow makes a male array's calls haploid or missing, whatever sex APT called.	
+arrays.genotyping	n_x_nonpar_het_raw		int	array				collect_arrays	Of n_x_nonpar_called_raw, the genotypes with two distinct alleles.	
+arrays.genotyping	share_x_nonpar_het_raw		float	array	n_x_nonpar_het_raw	n_x_nonpar_called_raw		collect_arrays	Share of APT's called chromosome X genotypes outside the pseudoautosomal regions that are heterozygous. It checks a female call: a male array that APT calls female reads near zero, and a female array well above it. For an array APT calls male it is zero by construction, because APT calls these probe sets as one copy from its own sex call; apt_xy_ratio is the signal behind that call.	
+plates.genotyping	plate_id	1	id	plate				collect_arrays	Physical plate barcode from the arrays' own reports.	
+plates.genotyping	n_submitted		int	plate				collect_arrays	Submitted arrays assigned to the plate.	
+plates.genotyping	n_assessed		int	plate				collect_arrays	Arrays with both a Dish QC value and a Step 1 call rate.	
+plates.genotyping	n_pass		int	plate				collect_arrays	Arrays passing both sample gates.	
+plates.genotyping	n_missing		int	plate				collect_arrays	Arrays missing either value.	
+plates.genotyping	fraction_pass		float	plate	n_pass	n_submitted		collect_arrays	Fraction of the plate's submitted arrays passing both sample gates.	
+plates.genotyping	mean_step1_rate_pass		float	plate				collect_arrays	Mean Step 1 call rate in percent of the arrays passing both sample gates; empty when none passes.	
+probesets.genotyping	probeset_id	1	id	probeset				collect_probesets	Named unit in the caller's CDF.	
+probesets.genotyping	ps_call_rate		float	probeset				collect_probesets	SNPolisher CR on the calling cohort in native units.	
+probesets.genotyping	fld		float	probeset				collect_probesets	SNPolisher FLD between genotype clusters.	
+probesets.genotyping	hom_fld		float	probeset				collect_probesets	SNPolisher HomFLD between homozygous clusters.	
+probesets.genotyping	het_so		float	probeset				collect_probesets	SNPolisher heterozygous strength offset.	
+probesets.genotyping	hom_ro		float	probeset				collect_probesets	SNPolisher homozygote ratio offset.	
+probesets.genotyping	n_aa		int	probeset				collect_probesets	Number of AA calls in SNPolisher performance.	
+probesets.genotyping	n_ab		int	probeset				collect_probesets	Number of AB calls in SNPolisher performance.	
+probesets.genotyping	n_bb		int	probeset				collect_probesets	Number of BB calls in SNPolisher performance.	
+probesets.genotyping	n_no_call		int	probeset				collect_probesets	Number of no calls in SNPolisher performance.	
+probesets.genotyping	hwe_statistic		float	probeset				collect_probesets	SNPolisher H.W.statistic (H.W.chisquared.statistic from APT 2.12.0) where computed.	
+probesets.genotyping	hwe_p		float	probeset				collect_probesets	SNPolisher H.W.p-Value where computed.	
+probesets.genotyping	classification		category	probeset				collect_probesets	ConversionType assigned by ps-classification.	
+probesets.genotyping	best_raw		category	probeset				collect_probesets	BestProbeset as reported by ps-classification.	
+probesets.genotyping	classification_after_recall		category	probeset			probe sets otv-caller does not keep, and every probe set when qc.otv_recall is false	collect_probesets	ConversionType assigned by the second ps-classification, on otv-caller's recalled calls of the OffTargetVariant class.	
+probesets.genotyping	attempted		bool	probeset				collect_probesets	An APT call matrix row exists for this CDF unit.	
+probesets.genotyping	recommended		bool	probeset				collect_probesets	Member of Recommended.ps.	
+probesets.genotyping	otv_candidate		bool	probeset				collect_probesets	Member of the first classification's OffTargetVariant.ps, the probe sets otv-caller calls again.	
+probesets.genotyping	otv_recovered		bool	probeset				collect_probesets	Recommended by the second classification: the VCFs hold the probe set with its recalled calls and the INFO flag OTV_RECALLED. Always false when qc.otv_recall is false.	
+probesets.genotyping	unknown_position		bool	probeset				collect_probesets	Exported by APT with the unknown-position marker.	
+probesets.genotyping	exported_hg19		bool	probeset				collect_probesets	A delivered hg19 VCF record exists.	
+probesets.genotyping	lifted_hg38		bool	probeset				collect_probesets	A delivered hg38 VCF record exists.	
+probesets.genotyping	lift_rejected		bool	probeset				collect_probesets	A record in the liftover reject VCF exists.	
+probesets.genotyping	outcome		category	probeset				collect_probesets	Last observed outcome for the submitted probe.	lifted|lift_rejected|unknown_position|not_recommended|unclassified|absent_from_calls
+probesets.genotyping	reject_reason		category	probeset				collect_probesets	Reject FILTER when the plugin supplied a reason.	
+probeset_alleles.genotyping	probeset_id	1	id	allele				collect_probe_alleles	Probe ID common to both builds.	
+probeset_alleles.genotyping	alt_index	2	int	allele				collect_probe_alleles	One-based target ALT index.	
+probeset_alleles.genotyping	chrom		id	allele				collect_probe_alleles	Contig in the delivered hg38 VCF.	
+probeset_alleles.genotyping	pos		int	allele				collect_probe_alleles	One-based hg38 position.	
+probeset_alleles.genotyping	ref		category	allele				collect_probe_alleles	Reference allele in the delivered hg38 VCF.	
+probeset_alleles.genotyping	alt		category	allele				collect_probe_alleles	Alternative allele in the delivered hg38 VCF.	
+probeset_alleles.genotyping	hg19_record_number		int	allele				collect_probe_alleles	One-based record ordinal in the delivered source VCF.	
+probeset_alleles.genotyping	hg19_chrom		id	allele				collect_probe_alleles	Contig in the delivered hg19 VCF.	
+probeset_alleles.genotyping	hg19_pos		int	allele				collect_probe_alleles	One-based hg19 position.	
+probeset_alleles.genotyping	hg19_ref		category	allele				collect_probe_alleles	Original hg19 reference allele.	
+probeset_alleles.genotyping	hg19_alts		category	allele				collect_probe_alleles	Original hg19 ALT list in source order.	
+probeset_alleles.genotyping	hg19_allele_index		int	allele				collect_probe_alleles	Original index of the target ALT. Zero identifies the original reference.	
+probeset_alleles.genotyping	lift_flip		bool	allele				collect_probe_alleles	The liftover plugin emitted the FLIP flag.	
+probeset_alleles.genotyping	lift_swap		int	allele				collect_probe_alleles	Value of the liftover plugin SWAP tag. Minus one identifies a new reference.	
+probeset_alleles.genotyping	lift_status		category	allele				collect_probe_alleles	GRCh38 projection of this measured allele: lifted by the chain, or an MT record carried across to chrM at its own position.	lifted|rcrs_identity
+probeset_alleles.genotyping	vendor_annotation		id	allele				collect_probe_alleles	Basename of the annotation database supplied to the exporter. Its digest is in the run record.	
+probeset_alleles.genotyping	vendor_strand_raw		category	allele				collect_probe_alleles	Strand in the vendor annotation.	
+probeset_alleles.genotyping	vendor_strand_vs_dbsnp_raw		category	allele				collect_probe_alleles	Vendor strand relative to dbSNP.	
+probeset_alleles.genotyping	vendor_allele_a_raw		category	allele				collect_probe_alleles	Vendor allele A.	
+probeset_alleles.genotyping	vendor_allele_b_raw		category	allele				collect_probe_alleles	Vendor allele B.	
+probeset_alleles.genotyping	vendor_ref_raw		category	allele				collect_probe_alleles	Reference allele stated in the source annotation.	
+probeset_alleles.genotyping	vendor_alt_raw		category	allele				collect_probe_alleles	Alternate allele stated in the source annotation.	
+probeset_alleles.genotyping	vendor_hg19_pair_status		category	allele				collect_probe_alleles	Ordered annotation and exported hg19 REF/ALT compared at the same autosomal position for a forward-strand biallelic SNV. Other contexts are unsupported. A discrepancy describes the statements only.	agrees|contradicts|unsupported|missing_statement
+probeset_alleles.genotyping	independent_discrepancy		category	allele			No matching independent flag supplied	collect_probe_alleles	Independent screen flagged this probe, GRCh38 coordinate and ordered REF and ALT.	flagged

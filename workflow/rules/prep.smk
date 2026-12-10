@@ -1,6 +1,6 @@
 rule map_donors:
     """
-    Creates a mapping file that maps CEL file names to donor names, extracted from the given sample sheet.
+    Creates a mapping file that maps each CEL file name to its array's id in the sample sheet.
 
     """
     input:
@@ -8,22 +8,18 @@ rule map_donors:
     output:
         mapping=temp(out_dir / "sample_map.txt"),
     run:
-        # Read the CSV file into a DataFrame
-        samples_df = pd.read_csv(input.samplesheet)
-        # Extract just the filename (without path) from 'cel_files' column
-        samples_df["cel_file_name"] = samples_df["cel_files"].apply(
-            lambda x: Path(x).name
-        )
-        # Create a new DataFrame with only 'cel_file_name' and 'sample' columns for the mapping
-        samples_df[["cel_file_name", "donor"]].to_csv(
-            output.mapping, sep="\t", header=False, index=False
+        # One line per array: the CEL file name, a tab, the array id. The
+        # sheet is read as text, so an id such as 0123 keeps its leading zero,
+        # and read_sheet stops if two rows share a file name or an id.
+        array_sheet.write_sample_map(
+            array_sheet.read_sheet(input.samplesheet), output.mapping
         )
 
 
-# Generate list of all unique CEL files in the sample sheet
+# Generate the list of the CEL files in the sample sheet
 rule list_cel_files:
     """
-    Creates a list of all unique CEL files by reading the sample sheet and removing duplicates.
+    Creates the list of CEL files for APT, one per row of the sample sheet.
 
     """
     input:
@@ -33,9 +29,11 @@ rule list_cel_files:
     log:
         logs / "cel_list.log",
     run:
-        df = pd.read_csv(input.samplesheet, dtype=str)
-        cel_list = df["cel_files"].dropna().drop_duplicates()
-        cel_list.to_frame().to_csv(output.cel_list, index=False)
+        # read_sheet stops if a path is repeated, so APT is given each CEL
+        # once, and the same arrays the sample map names.
+        array_sheet.write_cel_list(
+            array_sheet.read_sheet(input.samplesheet), output.cel_list
+        )
 
 
 rule prepare_hg19:
@@ -131,14 +129,19 @@ rule prepare_int_fai:
         fai=rules.prepare_hg19.output.fai,
     output:
         int_fai=temp(out_dir / "genomes/hg19_int.fa.fai"),
+    # UCSC's hg19 holds two mitochondrial sequences: chrM (NC_001807, 16,571
+    # bases) and chrMT (the rCRS, 16,569 bases). The array's MT positions are
+    # rCRS positions, so MT takes chrMT's length where the FASTA has it, and
+    # chrM's otherwise.
     shell:
         """
         cat {input.fai} \
             | sed '/_/d' \
-            | sed '/M/d' \
-            | sed 's/^chr//g' \
-            | sed 's/Y/23/g' \
-            | sed 's/X/24/g' \
+            | sed 's/^chr//' \
+            | awk -F'\t' '$1 == "MT" {{rcrs = 1}} {{line[NR] = $0}} END {{for (i = 1; i <= NR; i++) if (!(rcrs && line[i] ~ /^M\t/)) print line[i]}}' \
+            | sed -e 's/^MT\t/26\t/' -e 's/^M\t/26\t/' \
+            | sed 's/^Y/25/' \
+            | sed 's/^X/24/' \
             | sort -n \
                 >{output.int_fai}
         """
@@ -154,12 +157,14 @@ rule prepare_chromosome_maps:
         """
         cat {input.int_fai} \
             | awk -F'\t' '{{print $1 "\t" $1}}' \
-            | sed 's/\t23/\tY/g' \
-            | sed 's/\t24/\tX/g' \
+            | sed 's/\t24$/\tX/' \
+            | sed 's/\t25$/\tY/' \
+            | sed 's/\t26$/\tMT/' \
                 >{output.intxy_map}
         cat {output.intxy_map} \
             | awk -F'\t' 'BEGIN {{OFS="\t"}} {{print $2, $2}}' \
-            | sed 's/\t/\tchr/g' \
+            | sed 's/\t/\tchr/' \
+            | sed 's/\tchrMT$/\tchrM/' \
                 >{output.chr_map}
         """
 

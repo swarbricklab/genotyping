@@ -396,9 +396,9 @@ prep_testdata() {
     cat <<EOF
 Downloading the test CEL files from GEO series GSE224950 into $testdata_dir
 
-Four hiPSC lines run on the same Axiom UK Biobank array, deposited by the Powell
-lab at the Garvan Institute. About 50 MB of downloads expanding to roughly
-115 MB. See .tests/integration/data/gse224950.sha256 for the samples and their provenance.
+Twenty hiPSC lines run on the same Axiom UK Biobank array, deposited by the Powell
+lab at the Garvan Institute. About 250 MB of downloads expanding to roughly
+575 MB. See .tests/integration/data/gse224950.sha256 for the samples and their provenance.
 
 EOF
 
@@ -484,6 +484,10 @@ preflight() {
             probe="$(mktemp -d)"
             ver="$(cd "$probe" && singularity exec "$probe_target" apt-genotype-axiom --version 2>&1 \
                 | grep -m1 'Version:' || true)"
+            # Dish QC runs apt-geno-qc-axiom, which APT 2.10 does not have.
+            if [[ -n "$ver" ]] && ! (cd "$probe" && singularity exec "$probe_target" sh -c 'command -v apt-geno-qc-axiom') > /dev/null 2>&1; then
+                bad "$apt has no apt-geno-qc-axiom, which the dqc rule runs: this release needs APT 2.12.0 or later"
+            fi
             rm -rf "$probe"
             if [[ -n "$ver" ]]; then
                 ok "$ident"
@@ -546,18 +550,18 @@ preflight() {
     elif [[ ! -f "$donors" ]]; then bad "sample sheet missing: $donors"
     else
         ok "sample sheet: $donors"
-        local missing=0 total=0 d cel rest
-        while IFS=, read -r d cel rest || [[ -n "$d" ]]; do
-            [[ -z "$cel" || "$cel" == "cel_files" ]] && continue
-            total=$((total + 1))
-            [[ -s "$cel" ]] || missing=$((missing + 1))
-        done < "$donors"
-        if [[ "$total" -eq 0 ]]; then
-            bad "no cel_files entries found in $donors"
-        elif [[ "$missing" -eq 0 ]]; then
-            ok "all $total CEL file(s) present"
+        local counts total missing
+        if counts="$(python3 "$here/workflow/scripts/array_sheet.py" "$donors")"; then
+            read -r total missing <<< "$counts"
+            if [[ "$total" -eq 0 ]]; then
+                bad "no cel_files entries found in $donors"
+            elif [[ "$missing" -eq 0 ]]; then
+                ok "all $total CEL file(s) present"
+            else
+                bad "$missing of $total CEL file(s) missing -- check paths, or 'prep.sh --what testdata' for the test set"
+            fi
         else
-            bad "$missing of $total CEL file(s) missing -- check paths, or 'prep.sh --what testdata' for the test set"
+            bad "could not validate the CEL files in $donors"
         fi
     fi
     echo

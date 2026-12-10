@@ -4,7 +4,8 @@
 
 # Dependencies
 deps:
-  # Sample sheet. See README for column specifications
+  # Sample sheet: one row per array, that is per .CEL file. See
+  # config/README.md for its columns.
   donors: "config/genotyping/donors.csv"
   # Directory containing .CEL files
   cel: "data/snp/microarray"
@@ -15,6 +16,9 @@ outs:
   vcf_hg38: "data/snp/genotyping/donors.hg38.vcf.gz"
   psam: "data/snp/genotyping/donors.psam"
   id_map: "data/snp/genotyping/id_map.tsv"
+  # The HTML QC report; the tables it reads go to report_data/ beside it.
+  # Optional: the default is report/ beside the VCFs.
+  report: "data/snp/genotyping/report"
   logs: "logs/snp/genotyping"
 
 # Container images
@@ -38,10 +42,8 @@ containers:
   # Snakemake runs every container through Singularity, even docker:// ones.
   #
   # There is no default: containers.apt must be set, or the workflow stops
-  # immediately with an error. For the manuscript's calling step, build APT
-  # 2.10.0:
-  #
-  #   ./modules/genotyping/prep.sh --configfile config/genotyping/config.yaml --apt-version 2.10.0
+  # immediately with an error. This release needs APT 2.12.0. The manuscript's
+  # calling step used APT 2.10.0 with release v1.0.0.
   apt:
 
 # References
@@ -63,6 +65,40 @@ refs:
   #
   # which reads arg_file below to decide where they go.
   apt:
+    # arg_file anchors the directory the other library files are resolved
+    # against; genotyping itself uses the Step1/Step2 arg files below.
     arg_file: "resources/axiom/Axiom_UKB_WCSG.r5.apt-genotype-axiom.AxiomCN_GT1.apt2.xml"
     ps2snp: "resources/axiom/Axiom_UKB_WCSG.r5.ps2snp_map.ps"
     annotation: "resources/axiom/Axiom_UKB_WCSG.na35.annot.db"
+    special_snps: "resources/axiom/Axiom_UKB_WCSG.r5.specialSNPs"
+    dqc_arg_file: "resources/axiom/Axiom_UKB_WCSG.r5.apt-geno-qc.AxiomQC1.xml"
+    step1_arg_file: "resources/axiom/Axiom_UKB_WCSG_SNPSpecificPriors_Step1.r5.apt-genotype-axiom.AxiomGT1.apt2.xml"
+    step2_arg_file: "resources/axiom/Axiom_UKB_WCSG_SNPSpecificPriors_Step2.r5.apt-genotype-axiom.AxiomGT1.apt2.xml"
+    # Optional: a TSV of alleles that an independent screen flagged, with the
+    # columns probeset_id, chrom, pos, ref and alt (GRCh38). Matching rows of
+    # qc/probeset_alleles.genotyping.tsv.gz are marked in independent_discrepancy.
+    # discrepancies: "config/genotyping/independent_discrepancies.tsv"
+
+# Quality control (Axiom Best Practices thresholds)
+qc:
+  dqc_threshold: 0.82
+  call_rate_threshold: 97.0
+  plate_call_rate_threshold: 98.5
+  plate_pass_rate_threshold: 95.0
+  exclude_failing_plates: false
+  # A sample under a threshold leaves the run by default. Set a switch to
+  # false to keep such samples, flagged in the summary of that step.
+  exclude_failing_dqc: true
+  exclude_failing_call_rate: true
+  # Recall the probe sets of the OffTargetVariant class with otv-caller and add
+  # those a second classification recommends to the VCFs, flagged
+  # OTV_RECALLED. They are less accurate than the other probe sets; a reader
+  # can drop them by the flag. Set to false to export the recommended probe
+  # sets alone.
+  otv_recall: true
+  # What the workflow keeps under qc/ beside the VCFs (see the README, "Tool
+  # reports" and "Call evidence"). The calls and confidences of the calling
+  # step and of the OTV recall are always kept. Their signal summaries and
+  # cluster models are the larger part of the call evidence; set this to
+  # false if no reader needs them.
+  keep_summaries_and_models: true

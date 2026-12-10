@@ -34,7 +34,7 @@ The same script fetches them, into the directory holding `refs.apt.arg_file`:
 ```
 ./modules/genotyping/prep.sh --configfile config/genotyping/config.yaml --what resources
 ```
-Note that APT reads ten files from that directory even though only three are named here — see [fetching the Axiom array files](../docs/run.md#fetching-the-axiom-array-files).
+Note that APT reads eighteen files from that directory even though only some are named here (the arg files reference the rest by bare filename) — see [fetching the Axiom array files](../docs/run.md#fetching-the-axiom-array-files).
 Members of project `a56` get these from the DVC remote instead.
 
 The same script also fetches the `.CEL` files for the test dataset, with `--what testdata`; `--what all` does all three stages.
@@ -42,13 +42,24 @@ Those are only needed to run [`config/test.yaml`](test.yaml), not your own datas
 
 `containers.apt` has no default: if you leave it unset the workflow stops immediately with an error asking you to set it. There is no public APT image to fall back to, so build one (see [`containers/apt/README.md`](../containers/apt/README.md)) and point `containers.apt` at it.
 
+Keys with a default, which a config file may leave out:
+
+| Key | Default | Meaning |
+|-----|---------|---------|
+| `outs.report` | `report/` beside the VCFs | The folder of the HTML QC report. The workflow writes the tables the report reads into `report_data/` beside it (see [QC report](../docs/outputs.md#qc-report)) |
+| `qc.otv_recall` | `true` | Call the OffTargetVariant class again with `otv-caller` and add the probe sets a second classification recommends to the VCFs, flagged `OTV_RECALLED` (see [Off-target variant recall](../docs/outputs.md#off-target-variant-recall)). With `false`, the VCFs hold the recommended probe sets alone |
+| `qc.keep_summaries_and_models` | `true` | Keep the signal summaries and cluster models of the calling step and of the OTV recall under `qc/` (see [Call evidence](../docs/outputs.md#call-evidence)). With `false`, only their calls and confidences are kept |
+| `refs.apt.discrepancies` | unset | A TSV of alleles that a screen made outside this workflow flagged, with the columns `probeset_id`, `chrom`, `pos`, `ref` and `alt` on GRCh38. `qc/probeset_alleles.genotyping.tsv.gz` marks each matching row `flagged` in its `independent_discrepancy` column; without the key the column is empty. No genotype is changed. |
+
 ### Sample sheet
 
-The sample sheet links donors to the `.CEL` file for each donor sample.
-There should be exactly one row per donor -- no duplicates.
+The sample sheet has one row per array, that is one row per `.CEL` file, and gives each array an id.
+The workflow makes no claim about the person an array came from.
+Two arrays of one person, such as a blood array and a tumour array, are two rows with two ids, and each gets its own sample in the VCF files.
+Linking arrays to donors is left to the workflow's consumers.
 
 The sample sheet is a CSV file with the following columns:
-- donor
+- sample_id
 - cel_files
 - array_type
 
@@ -59,13 +70,34 @@ The meanings of each column are as follows:
 
 | Column | Meaning |
 |--------|---------|
-| donor | The donor id to use in the VCF header |
-| cel_files | The path to the .CEL file for each donor, relative to the top of the super project |
-| array_type | Either 'UKB' or 'PMDA' |
+| sample_id | The array's id |
+| cel_files | The path to the array's .CEL file, relative to the top of the super project |
+| array_type | The array type. Only 'UKB' is supported, and the workflow does not read this column |
 
-Here 'UKB' refers to the [UK Biobank Array](https://www.thermofisher.com/order/catalog/product/902502),while 'PMDA' refers to the [Axiom Precision Medicine Diversity Array](https://www.thermofisher.com/order/catalog/product/951962?SID=srch-srp-951962).
+Here 'UKB' refers to the [UK Biobank Array](https://www.thermofisher.com/order/catalog/product/902502). The [Axiom Precision Medicine Diversity Array](https://www.thermofisher.com/order/catalog/product/951962?SID=srch-srp-951962) (PMDA) is not supported; see [known limitations](../docs/limitations.md).
 
-Make sure that the path to the sample sheet is specified correctly in the config file.
+Use a distinct `sample_id` for each CEL. A separate `donor_id` may identify the donor across arrays.
+
+Give each id three or more characters if the arrays go on to the imputation module: the `bcftools +fill-tags -S` step it runs cannot read a sample name of one or two characters, and that module stops there with a message that names the ids.
+
+Each array's id reaches the outputs as follows:
+- the VCF files name the array's sample by its id as written;
+- the `.psam` gives it as the individual id (`IID`) with each `-` written as `_`, so `A-1` becomes `A_1`;
+- `id_map.tsv` has one line per array with both spellings: the id as written, a tab, then the `.psam` spelling, with no header.
+
+Every value is read as text, exactly as written, so an id keeps its spelling in the VCF files, the `.psam` and `id_map.tsv`: `0123` keeps its leading zero, and `+7`, `1.50` and `1e5` stay as they are.
+
+The workflow checks the sheet when it starts, before any rule runs (a dry run included), and stops with a message naming the values at fault if:
+- the file is not UTF-8 text (save it as CSV UTF-8 from a spreadsheet program);
+- the sheet has no `sample_id` column, the `cel_files` column is missing, one of these columns appears twice, or a row has more fields than the header;
+- a row has an empty id or `cel_files` value;
+- an id or a `.CEL` file name holds whitespace, such as a trailing space, since `bcftools reheader` would end the sample name in the VCF files at the first space or tab (a folder in a `.CEL` path may hold spaces);
+- an id is a word that pandas reads as a missing value, such as `NA`, `nan`, `None`, `NULL` or `#N/A`, since later steps read the ids with pandas;
+- two rows give the same id or the same `.CEL` path;
+- two `.CEL` paths in different folders have the same file name, since APT reports each array by its file name and the two could not be told apart;
+- two ids become one id in the `.psam` once hyphens are replaced with underscores, such as `A-B` and `A_B`.
+
+The config file gives the path to the sample sheet under `deps.donors`.
 
 ### DVC pipeline
 
@@ -86,13 +118,17 @@ To include this workflow as a stage in a [DVC](https://dvc.org/) pipeline, copy 
       - resources/axiom/Axiom_UKB_WCSG.r5.apt-genotype-axiom.AxiomCN_GT1.apt2.xml
       - resources/axiom/Axiom_UKB_WCSG.r5.ps2snp_map.ps
       - resources/axiom/Axiom_UKB_WCSG.na35.annot.db
+      - resources/axiom/Axiom_UKB_WCSG.r5.specialSNPs
+      - resources/axiom/Axiom_UKB_WCSG.r5.apt-geno-qc.AxiomQC1.xml
+      - resources/axiom/Axiom_UKB_WCSG_SNPSpecificPriors_Step1.r5.apt-genotype-axiom.AxiomGT1.apt2.xml
+      - resources/axiom/Axiom_UKB_WCSG_SNPSpecificPriors_Step2.r5.apt-genotype-axiom.AxiomGT1.apt2.xml
     outs:
       - data/snp/genotyping
       - logs/snp/genotyping
 ```
 
 The `deps` and `outs` must be kept in step with the `deps` and `outs` blocks of the config file.
-Note that the annotation entries above list only the three files the config names, not the ten APT actually reads, so DVC will not notice a change to the other seven.
+Note that the entries above list only the seven files the config names, not the eighteen in that folder, so DVC will not notice a change to the other eleven.
 Listing `resources/axiom` instead would cover all of them, at the cost of changing the stage hash and so forcing a re-run.
 Note that `modules/genotyping/workflow` is listed as a dependency, so that DVC will re-run the stage if the workflow code changes.
 

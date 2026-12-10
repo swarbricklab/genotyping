@@ -2,7 +2,8 @@
 
 `Dockerfile` builds a container image containing Thermo Fisher [Analysis Power
 Tools](https://www.thermofisher.com/us/en/home/life-science/microarray-analysis/microarray-analysis-partners-programs/affymetrix-developers-network/affymetrix-power-tools.html)
-(APT) and SNPolisher, used by the rules in `workflow/rules/apt.smk`.
+(APT) and SNPolisher, used by rules in `workflow/rules/qc.smk` and
+`workflow/rules/apt.smk`.
 
 It downloads APT from Thermo Fisher at build time, verifies it against a
 recorded SHA-256, and fails the build if it does not match.
@@ -42,7 +43,11 @@ comes from.
 
 The default is 2.12.0, the current release.
 
-**The manuscript run used APT 2.10.0, and it is still downloadable** — Thermo
+The workflow needs **2.12.0 or later**: the sample-QC front end uses
+`apt-geno-qc-axiom`, which 2.10.x lacks.
+
+**The manuscript run used APT 2.10.0 with release `v1.0.0`, and it is still
+downloadable** (use it only with `v1.x`) — Thermo
 Fisher keeps older releases at a different path from the current one, so the URL
 is not a predictable function of the version. `prep.sh` knows the URL and
 checksum for both 2.12.0 and 2.10.0:
@@ -142,8 +147,8 @@ containers:
   apt: "docker://your-private-registry/apt:2.12.0"
 ```
 
-That one value is used by all five APT rules (`apt`, `ps_metrics`,
-`ps_classification`, `otv_caller`, `make_vcf`).
+That one value is used by every APT rule (`dqc`, `call_rate_qc` and the APT
+rules of `apt.smk`).
 
 Snakemake runs containers **only** through Singularity — there is no Docker
 runtime path, even for a `docker://` reference. Such a reference is simply a URI
@@ -181,10 +186,6 @@ or by hand:
 ```bash
 singularity build apt-2.12.0.sif docker-archive://apt-2.12.0.tar
 ```
-
-Note that Snakemake does **not** check that a local path exists when it builds
-the DAG, so a wrong path survives `--dry-run` and only fails when the first APT
-rule runs. Running `prep.sh` first avoids that class of surprise.
 
 `containers.apt` has no default: if it is unset or empty, the workflow stops
 immediately with an error telling you to set it. There is no public APT image

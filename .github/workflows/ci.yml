@@ -29,6 +29,7 @@ jobs:
             pandas
             numpy
             jsonschema
+            pytest
           condarc: |
             channels:
               - conda-forge
@@ -43,9 +44,17 @@ jobs:
           --snakefile workflow/Snakefile
           --configfile config/test.yaml
 
+      - name: Test the export with the OTV recall off and on, with temporary directory cleanup enabled
+        run: bash .tests/ci/check_export_cleanup.sh
+
       - name: snakefmt check
         run: snakefmt --check workflow/
 
       - name: snakemake lint (informational)
         continue-on-error: true
         run: snakemake --lint --snakefile workflow/Snakefile --configfile config/test.yaml
+
+      # Tests of workflow/scripts/ on small made-up files in .tests/unit/data/,
+      # since APT itself cannot run here.
+      - name: Unit tests
+        run: pytest .tests/unit

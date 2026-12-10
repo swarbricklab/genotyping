@@ -14,7 +14,7 @@ conda env create -f env/snakemake_7.32.4.yaml
 
 ## Preparing the APT container
 
-Five of the rules call Analysis Power Tools (APT), which is proprietary and cannot be redistributed with this workflow.
+Rules of the QC front end (`workflow/rules/qc.smk`) and of the calling step (`workflow/rules/apt.smk`) call Analysis Power Tools (APT), which is proprietary and cannot be redistributed with this workflow.
 You have to supply that container image yourself, so there is one preparation step before the first run:
 ```
 ./modules/genotyping/prep.sh --configfile config/genotyping/config.yaml
@@ -65,9 +65,9 @@ Re-running is a no-op once the files are present and match.
 
 Use `--what all` to do this, the container, and the test data below in one go.
 
-**It is ten files, not the three the config names.** The arg file is an XML document that references seven further library files (`.cdf`, `specialSNPs`, `chrXprobes`, `chrYprobes`, `AxiomGT1.sketch`, `AxiomGT1.models`, `snp_specific_parameters.txt`) by bare filename.
-APT resolves those against `--analysis-files-path`, which the `apt` rule sets to the directory containing the arg file — so all ten have to sit in that one directory.
-Downloading only the three named in the config gives a runtime failure, not a config error.
+**It is eighteen files, more than the config names.** The config names the arg files (genotyping, Dish QC, and the Step1/Step2 SNP-specific-priors passes), `ps2snp`, the annotation database and `specialSNPs`; each arg file is an XML document that references further library files (`.cdf`, `chrXprobes`, `chrYprobes`, `AxiomGT1.sketch`, `AxiomGT1.models`, `snp_specific_parameters.txt`, `reagent_kit_discriminators.ps`, `qca`, `qcc`, `step1.ps`, `step2.ps`) by bare filename.
+APT resolves those against `--analysis-files-path`, which the rules set to the directory containing the arg files — so all of them have to sit in that one directory (the full list is in the checksum manifest).
+Downloading only the files named in the config gives a runtime failure, not a config error.
 
 The checksums are ones we recorded, because ThermoFisher publishes none.
 They are verified byte-identical to the files used for the published runs, so a mismatch means the vendor has re-released something and is worth understanding before you rely on the results.
@@ -81,18 +81,18 @@ The Axiom Precision Medicine Diversity Array (`PMDA`) needs more than a differen
 
 ## Fetching the test data
 
-The test dataset is four human iPSC lines from [GEO series GSE224950](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE224950), run on the same Axiom UK Biobank array and deposited by the Powell lab at the Garvan Institute for [Neavin et al. 2023](https://pubmed.ncbi.nlm.nih.gov/37296104/).
+The test dataset is the twenty human iPSC lines of [GEO series GSE224950](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE224950), run on the same Axiom UK Biobank array and deposited by the Powell lab at the Garvan Institute for [Neavin et al. 2023](https://pubmed.ncbi.nlm.nih.gov/37296104/).
 They are fetched from GEO rather than shipped here:
 ```
 ./prep.sh --what testdata
 ```
-About 50 MB of downloads expanding to roughly 115 MB, into `.tests/integration/data/`, which is where [`config/donors.csv`](../config/donors.csv) points.
+About 250 MB of downloads expanding to roughly 575 MB, into `.tests/integration/data/`, which is where [`config/donors.csv`](../config/donors.csv) points.
 The files are verified against [`.tests/integration/data/gse224950.sha256`](../.tests/integration/data/gse224950.sha256), which also records which samples these are and why.
 
 APT cannot read gzipped CEL files, so `prep.sh` expands them; GEO serves them gzipped.
 
-The four lines are two female and two male, so the sex calls in the `.psam` are exercised rather than being uniform.
-The series has twenty lines in total, and the subset is set by the manifest — adding a line means adding its checksum there and a row to `config/donors.csv`.
+APT calls ten of the lines female and ten male, so the sex calls in the `.psam` are exercised rather than being uniform.
+They are the whole series, as the manifest lists it.
 
 ## Genome references
 
@@ -108,6 +108,18 @@ The `hg38` reference is **built by the workflow**, not downloaded whole.
 `resources/genomes/GRCh38/` holds 25 `dvc import-url` stages, one per Ensembl release-98 per-chromosome FASTA (`Homo_sapiens.GRCh38.dna.chromosome.{1..22,X,Y,MT}.fa.gz`), and the [`prepare_hg38`](../workflow/rules/prep.smk) rule rewrites each header to the chr-prefixed name the chain uses (`MT`→`chrM`), concatenates them in the same order as the 10x `GRCh38-2020-A` reference used for the published runs, and indexes the result.
 
 This replaces an 18 GB `dvc import` of `refdata-gex-GRCh38-2020-A` from a private lab repository. Its sequence is **byte-identical** to that reference's main chromosomes — only the 169 empty scaffold contigs are dropped, which changes the VCF's `##contig` header but not a single variant call. Members of project `a56` still get all three references via `dvc pull`; anyone else gets them with `dvc update` (which re-fetches from the public URLs above).
+
+## Sample QC (Axiom Best Practices)
+
+Before genotyping, the workflow runs the Axiom Best Practices sample-QC front end (see [`workflow/rules/qc.smk`](../workflow/rules/qc.smk)):
+
+1. **Dish QC** (`apt-geno-qc-axiom`) — drops samples below `qc.dqc_threshold` (default 0.82), or keeps and flags them with `qc.exclude_failing_dqc: false`;
+2. **QC call rate** — a first genotyping pass with the Step1 SNP-specific-priors arg file, dropping samples below `qc.call_rate_threshold` (default 97%), or keeping and flagging them with `qc.exclude_failing_call_rate: false`;
+3. **Plate QC** — per plate, the mean QC call rate of its passing samples and the pass rate over every sample of the plate in the sample sheet, grouped by an optional `plate` column. A plate passes when the mean is at least `qc.plate_call_rate_threshold` (98.5%), and a passing plate whose pass rate is at least `qc.plate_pass_rate_threshold` (95%) is marked `high_quality` in `plate_qc.csv`. Advisory by default; set `qc.exclude_failing_plates: true` to drop failing plates' samples.
+
+Genotyping then runs on the surviving samples with the Step2 SNP-specific-priors arg file. Per-sample QC results are written to `<results>/qc/` (`dqc_summary.csv`, `call_rate_summary.csv`, `plate_qc.csv`).
+
+**This front end needs APT 2.12.0** — it provides `apt-geno-qc-axiom`, which the older 2.10.x image lacks. Point `containers.apt` at a 2.12.0 image (see [preparing the APT container](#preparing-the-apt-container)). The thresholds live in the `qc:` block of the config file.
 
 ## Profiles
 
@@ -141,11 +153,13 @@ To run the workflow standalone against the test dataset, from the top of this re
 ./run_test.sh
 ```
 [`run_test.sh`](../run_test.sh) is the same wrapper as `run_mod.sh` but points at `workflow/Snakefile` and [`config/test.yaml`](../config/test.yaml) in place of the submodule paths, and it too passes on any snakemake options — so `./run_test.sh --dry-run` works.
-Outputs land in `.tests/integration/results/`.
+Outputs land in `.tests/integration/results/`, with the [tool reports](outputs.md#tool-reports) and the [call evidence](outputs.md#call-evidence) under `.tests/integration/results/qc/`.
+The expected outputs of this run are tracked by [`.tests/integration/results.dvc`](../.tests/integration/results.dvc): both VCFs, the PLINK sample file, the id map and every file kept under `qc/` but the run record, `qc/run.json`, which names the commit that ran.
+After a run, `dvc status .tests/integration/results.dvc` reports whether any of them differs.
 
-A full run on Gadi took 57 minutes of wall clock for these four samples, of which roughly half was queue wait.
-`otv_caller` is the longest rule at about 22 minutes, followed by `make_vcf` at 6 and `apt` at 3.
-Adding samples costs little: `otv_caller`'s and `make_vcf`'s work is driven by the number of probesets, not the number of samples.
+On four samples `make_vcf` was the longest rule, at about 6 minutes, followed by `apt` at 3.
+Adding samples costs little: `make_vcf`'s work is driven by the number of probesets, not the number of samples.
+The OTV recall's `otv_caller` reads only the OffTargetVariant class, and took 39 s on 360 arrays.
 
 ## Running as part of a DVC super pipeline
 

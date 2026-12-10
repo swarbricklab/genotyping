@@ -1,3 +1,7 @@
 # Add patterns of files dvc should ignore, which could improve
 # the performance. Learn more at
 # https://dvc.org/doc/user-guide/dvcignore
+
+# The run record names the commit that ran, so it differs with every commit and
+# stays out of the expected outputs of the test run.
+/.tests/integration/results/qc/run.json

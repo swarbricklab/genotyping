@@ -1,0 +1,13 @@
+##fileformat=VCFv4.2
+##source=apt-format-result:2.10.0
+##reference=NCBI37
+##INFO=<ID=UNKNOWNPOSITION,Number=0,Type=Flag,Description="Unknown position">
+##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
+##comment=Made-up records in the layout of the export with the recovered records added, for unit tests only
+##INFO=<ID=OTV_RECALLED,Number=0,Type=Flag,Description="Recovered probe set">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	array_a9.CEL	array_B2.CEL	array_a10.CEL
+1	1000	AX-9	T	C	.	.	.	GT	0/0	0/1	./.
+1	2000	AX-10	G	A	.	.	.	GT	1/1	1/1	0/1
+2147483648	0	AFFX-KIT-01	N	N	.	.	UNKNOWNPOSITION	GT	./.	./.	./.
+24	3000	AX-11	C	T	.	.	.	GT	0/1	0/0	0/0
+3	500	AX-12	G	A	.	.	OTV_RECALLED	GT	./.	./.	1/1

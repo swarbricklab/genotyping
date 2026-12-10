@@ -9,7 +9,9 @@ properties:
     properties:
       donors:
         type: string
-        description: Path to donors.csv (donor, cel_files, array_type).
+        description: >-
+          Path to the sample sheet, one row per array, with the columns
+          sample_id, cel_files and array_type.
       cel:
         type: string
         description: Documentation-only example CEL dir; not read by any rule.
@@ -40,8 +42,44 @@ properties:
           arg_file: {type: string, description: APT genotype argument XML.}
           ps2snp: {type: string, description: probeset->SNP map (.ps).}
           annotation: {type: string, description: Axiom annotation db.}
-        required: [arg_file, ps2snp, annotation]
+          special_snps: {type: string, description: Axiom specialSNPs file (copy-number-aware calling of X/Y/MT).}
+          dqc_arg_file: {type: string, description: apt-geno-qc-axiom Dish QC argument XML.}
+          step1_arg_file: {type: string, description: SNP-specific-priors Step1 argument XML (call-rate QC pass).}
+          step2_arg_file: {type: string, description: SNP-specific-priors Step2 argument XML (final genotyping).}
+          discrepancies:
+            type: string
+            description: >-
+              Optional TSV of alleles that an independent screen flagged, with
+              the columns probeset_id, chrom, pos, ref and alt (GRCh38). The
+              probe allele table marks matching rows in independent_discrepancy.
+        required: [arg_file, ps2snp, annotation, special_snps, dqc_arg_file, step1_arg_file, step2_arg_file]
     required: [genomes, apt]
+  qc:
+    type: object
+    description: Axiom Best-Practices sample-QC thresholds, and what the workflow keeps under qc/ beside the VCFs. All optional; defaults shown.
+    properties:
+      dqc_threshold: {type: number, minimum: 0, maximum: 1, default: 0.82, description: Drop samples with Dish QC below this.}
+      call_rate_threshold: {type: number, minimum: 0, maximum: 100, default: 97.0, description: Drop samples with QC call rate (%) below this.}
+      plate_call_rate_threshold: {type: number, minimum: 0, maximum: 100, default: 98.5, description: A plate passes when the mean QC call rate (%) of its passing samples is at least this.}
+      plate_pass_rate_threshold: {type: number, minimum: 0, maximum: 100, default: 95.0, description: A passing plate is marked high quality when at least this % of its submitted samples pass.}
+      exclude_failing_plates: {type: boolean, default: false, description: Drop failing plates (default is advisory only).}
+      exclude_failing_dqc: {type: boolean, default: true, description: Drop samples below dqc_threshold. When false they stay in the run and are flagged in dqc_summary.csv.}
+      exclude_failing_call_rate: {type: boolean, default: true, description: Drop samples below call_rate_threshold. When false they stay in the run and are flagged in call_rate_summary.csv.}
+      otv_recall:
+        type: boolean
+        default: true
+        description: >-
+          Call the probe sets of the OffTargetVariant class again with
+          otv-caller, classify the recalled calls, and add the probe sets that
+          classification recommends to the VCFs, flagged OTV_RECALLED (true,
+          the default); or export the recommended probe sets alone (false).
+      keep_summaries_and_models:
+        type: boolean
+        default: true
+        description: >-
+          Keep the signal summaries and cluster models of the calling step and
+          of the OTV recall (true, the default), or only their calls and
+          confidences (false).
   outs:
     type: object
     properties:
@@ -49,6 +87,11 @@ properties:
       vcf_hg38: {type: string}
       psam: {type: string}
       id_map: {type: string}
+      report:
+        type: string
+        description: >-
+          Folder of the HTML QC report. The tables it reads are written to
+          report_data/ beside it. Default: report/ beside the VCFs.
       logs: {type: string}
     required: [vcf_hg19, vcf_hg38, psam, id_map, logs]
 required: [deps, containers, refs, outs]

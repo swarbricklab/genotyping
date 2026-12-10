@@ -1,6 +1,7 @@
+import importlib.util
+import sys
 from pathlib import Path
 import pandas as pd
-import numpy as np
 from snakemake.exceptions import WorkflowError
 from snakemake.utils import min_version, validate
 
@@ -10,6 +11,47 @@ min_version("7.32.0")
 # than deep inside a rule. Schema in workflow/schemas/config.schema.yaml.
 validate(config, "schemas/config.schema.yaml")
 
+# workflow.current_basedir is the folder of the file being parsed, so the
+# scripts folder is read here, before any rule file is included.
+scripts_dir = Path(workflow.current_basedir) / "scripts"
+
+
+def load_script(name):
+    """Load workflow/scripts/<name>.py as a module and return it.
+
+    The file is loaded from its path: Snakemake puts the folders of the
+    Snakefile and the rule files on the module search path, not the scripts
+    folder, and this adds none. It writes no __pycache__ folder: consumers
+    list workflow/ as a DVC dependency, and a file written there by a run
+    would change that dependency's hash. A job that Snakemake runs in a new
+    process, as it does for a run: block and for a rule sent to the cluster,
+    parses this file again, so a module loaded here or in a rule file is
+    there for it too.
+    """
+    # Not an f-string: Snakemake 7.32 on Python 3.12 puts spaces inside one.
+    path = (scripts_dir / name).with_suffix(".py")
+    spec = importlib.util.spec_from_file_location(name, path)
+    loaded = importlib.util.module_from_spec(spec)
+    write_bytecode = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
+        spec.loader.exec_module(loaded)
+    finally:
+        sys.dont_write_bytecode = write_bytecode
+    return loaded
+
+
+# Read and check the sample sheet here, as the config is checked, so a sheet
+# that does not name each array one way stops the run before any rule, a dry
+# run included. The rules that write the CEL list and the sample map read it
+# again through the same module.
+array_sheet = load_script("array_sheet")
+
+try:
+    record_arrays = array_sheet.read_sheet(config["deps"]["donors"])
+except array_sheet.SheetError as error:
+    raise WorkflowError(str(error))
+
 # Global paths
 logs = Path(config["outs"]["logs"])
 vcf_hg19 = Path(config["outs"]["vcf_hg19"])
@@ -17,6 +59,10 @@ vcf_hg38 = Path(config["outs"]["vcf_hg38"])
 psam = Path(config["outs"]["psam"])
 id_map = Path(config["outs"]["id_map"])
 out_dir = vcf_hg38.parent
+# The tools' own reports, kept beside the VCFs (rules/keep.smk).
+qc_dir = out_dir / "qc"
+# HTML QC report bundle; defaults to a "report" dir beside the outputs.
+report_dir = Path(config["outs"].get("report", out_dir / "report"))
 
 # Container image providing APT and SNPolisher for the rules in apt.smk.
 #
@@ -35,25 +81,55 @@ if not apt_container:
     )
 
 
+# Recall the probe sets of the OffTargetVariant class and add those a second
+# classification recommends to the VCFs, flagged OTV_RECALLED (rules/apt.smk).
+otv_recall = (config.get("qc") or {}).get("otv_recall", True)
+record_tools = load_script("run_record")
+apt_library = record_tools.library_files
+apt_image_file = [apt_container] if "://" not in apt_container else []
+
+
 include: "rules/prep.smk"
+include: "rules/qc.smk"
 include: "rules/apt.smk"
 include: "rules/bcftools.smk"
+include: "rules/keep.smk"
 include: "rules/psam.smk"
+include: "rules/qc_tables.smk"
+include: "rules/run_record.smk"
+include: "rules/report.smk"
 
 
 # Rules that are too small to be worth a scheduler round-trip: each handles at
-# most a few thousand rows, or a file of a few hundred KB. Running them in the
-# Snakemake process avoids a queue wait per rule.
+# most a few thousand rows, or a file of a few hundred KB. The keep_* rules
+# listed here (rules/keep.smk) are larger but still seconds of work: they copy
+# the tools' text files and gzip two tables of up to about 100 MB (6 s of CPU
+# for 85 MB), and keep_unknown_position_records reads apt-format-result's VCF
+# for its marked lines. Running them in the Snakemake process avoids a queue
+# wait per rule. The rules that keep the calling step's matrices, and the
+# table built from them, read several GB on a cohort and run on the cluster.
 # Note that none of these declare a container, so they do not need singularity
 # on the submit host. Every rule that does real work (prepare_hg19 onwards)
 # declares one and stays on the cluster.
 localrules:
     map_donors,
     list_cel_files,
+    filter_dqc,
+    filter_call_rate,
+    plate_qc,
     prepare_int_fai,
     prepare_chromosome_maps,
     prepare_chain,
     make_psam,
+    keep_apt_report,
+    keep_dqc_report,
+    keep_step1_report,
+    keep_unknown_position_records,
+    keep_ps_metrics,
+    keep_ps_classification,
+    keep_otv_recall,
+    keep_otv_models,
+    report,
 
 
 rule all:
@@ -62,3 +138,17 @@ rule all:
         vcf_hg38,
         psam,
         id_map,
+        rules.keep_apt_report.output,
+        rules.keep_dqc_report.output,
+        rules.keep_step1_report.output,
+        rules.keep_unknown_position_records.output,
+        rules.keep_ps_metrics.output,
+        rules.keep_ps_classification.output,
+        rules.keep_otv_recall.output if otv_recall else [],
+        rules.liftover_rejects.output,
+        rules.keep_apt_calls.output,
+        rules.collect_array_calls.output if otv_recall else [],
+        rules.write_run_record.output,
+        rules.keep_apt_models.output if keep_summaries_and_models else [],
+        rules.keep_otv_models.output if otv_recall and keep_summaries_and_models else [],
+        report_dir / "index.html",

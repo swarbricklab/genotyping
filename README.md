@@ -15,17 +15,22 @@ Finally, the genotyping steps in the Swarbrick Lab demuxafy workflow were extrac
 
 ## Overview
 
-SNP microarray data is stored in `.CEL` files, with one `.CEL` file per donor sample, as defined in a sample sheet (`donors.csv`).
-This workflow converts the genotyping information in these `.CEL` files into a VCF file containing high-confidence variant calls for all donor samples.
+SNP microarray data is stored in `.CEL` files, one per array, listed in a sample sheet (`donors.csv`) with one row and one id per array.
+This workflow converts the genotyping information in these `.CEL` files into a VCF file containing high-confidence variant calls, with one sample per array, named by the array's id.
 Actually, two versions of this VCF file are produced: one for the `hg19` assembly (build 37) and another for the `hg38` assembly (build 38). 
 
+The genotype belongs to the array: two arrays of one person, such as a blood array and a tumour array, are two samples, and the workflow makes no claim about which arrays share a donor.
+Linking arrays to donors is left to the workflow's consumers.
+
 The workflow also creates a `.psam` file, ready for use with `plink`.
-The donor IDs in this `.psam` file are reformatted (if necessary) by replacing hyphens with underscores, so `id_map.tsv` is provided for switching back and forth between the original and reformatted donor IDs.
+The array IDs in this `.psam` file are reformatted (if necessary) by replacing hyphens with underscores, so `id_map.tsv` is provided for switching back and forth between the original and reformatted IDs.
+
+The reports the genotyping tools write about the arrays and the probe sets, and the calls, confidences, signal summaries and cluster models behind each genotype, are kept in a `qc/` folder beside the VCFs: see [Tool reports](docs/outputs.md#tool-reports) and [Call evidence](docs/outputs.md#call-evidence).
 
 This workflow uses the [Analysis Power Tools](https://www.thermofisher.com/au/en/home/life-science/microarray-analysis/microarray-analysis-partners-programs/affymetrix-developers-network/affymetrix-power-tools.html) (APT) by ThermoFisher Scientific.
 Annotation of the VCF file is based on the NetAffx annotation for the [Axiom UK Biobank array](https://www.thermofisher.com/order/catalog/product/902502) (also by ThermoFisher Scientific), which in turn is based on the `hg19` assembly of the human genome. 
-This worklow formats the VCF file by adding header contigs for `hg19` and reformatting the chomosome names from 1, 2, 3, ... to chr1, chr2, chr3, ...
-Finally, the formatted `hg19` VCF file is lifted over to the `hg38` assembly.
+This workflow formats the VCF file by adding header contigs for `hg19` and naming the chromosomes 1 to 22, X, Y and MT.
+Finally, the formatted `hg19` VCF file is lifted over to the `hg38` assembly, where they are named chr1 to chr22, chrX, chrY and chrM.
 
 The workflow, defined by the [Snakefile](workflow/Snakefile) runs as shown by the following rule graph:
 
@@ -40,6 +45,7 @@ Further reading: [Axiom Genotyping Solution Data Analysis User Guide](https://as
 - [Installation](docs/installation.md) -- installing this workflow as a git submodule
 - [Configuration](config/README.md) -- the config file and the sample sheet
 - [Running the workflow](docs/run.md) -- environment, profiles and the run scripts
+- [Outputs](docs/outputs.md) -- the files the workflow keeps beside the VCFs, and how to read them
 - [Prior art and citations](docs/prior-art.md) -- how to cite the tools this workflow drives, and how it relates to existing Axiom genotyping pipelines
 - [Known limitations](docs/limitations.md) -- chrY/chrMT calls, supported array types, and other caveats
 
@@ -50,7 +56,7 @@ The EULA grants a non-transferable licence, with no right to sublicense, to use 
 APT is not open source: the 2.x downloads ship no source code, and the GPL terms that search results often surface apply to the retired 1.x series.
 
 APT is therefore **not covered by the licence for this repository, and cannot be redistributed with it**.
-To run the `apt`, `ps_metrics`, `ps_classification`, `otv_caller` and `make_vcf` rules you must obtain APT from ThermoFisher yourself, under your own acceptance of their terms, and build a container image using the [`Dockerfile`](containers/apt/Dockerfile) in `containers/apt/`.
+To run the `dqc`, `call_rate_qc`, `apt`, `ps_metrics`, `ps_classification`, `otv_caller`, `ps_metrics_otv`, `ps_classification_otv`, `export_recalled` and `make_vcf` rules you must obtain APT from ThermoFisher yourself, under your own acceptance of their terms, and build a container image using the [`Dockerfile`](containers/apt/Dockerfile) in `containers/apt/`.
 Point the workflow at the result with `containers.apt` in your config file, as either a reference to a registry you control or the path to a local Singularity image:
 
 ```yaml
@@ -75,7 +81,7 @@ ThermoFisher reserves all rights in them, and they are not covered by the APT EU
 ./modules/genotyping/prep.sh --configfile config/genotyping/config.yaml --what resources
 ```
 
-Note that the config file names three of these files, but APT reads ten: the arg file is an XML document that references seven further library files by bare filename, which APT resolves against the directory the arg file lives in.
+Note that the config file names seven of these files, and the workflow needs eighteen: the arg files are XML documents that reference further library files by bare filename, which APT resolves against the directory the arg files live in.
 They therefore all have to be downloaded into that one directory.
 See [fetching the Axiom array files](docs/run.md#fetching-the-axiom-array-files).
 
@@ -99,14 +105,14 @@ This section records the provenance a citing manuscript needs. Full citations, w
 
 | Tool | Version | Container | Role |
 |---|---|---|---|
-| Analysis Power Tools (APT) | `apt-genotype-axiom` **2.10.0** (calling step; the manuscript version) | built from [`containers/apt/`](containers/apt/README.md) | genotype calling, metrics, classification, OTV, VCF export |
+| Analysis Power Tools (APT) | **2.12.0** (needed for `apt-geno-qc-axiom` Dish QC; the manuscript used 2.10.0 with v1.x) | built from [`containers/apt/`](containers/apt/README.md) | genotype calling, metrics, classification, OTV, VCF export |
 | SNPolisher | bundled in the APT image | as above | probeset classification |
 | bcftools | 1.21 | `quay.io/biocontainers/bcftools:1.21--h8b25389_0` | VCF formatting |
 | bcftools `+liftover` | bcftools 1.18 + [liftover plugin](https://github.com/freeseek/score) | `yangyxt/bcftools_liftover:1.18` | hg19 → hg38 liftover |
 | samtools | 1.21 | `quay.io/biocontainers/samtools:1.21--h50ea8bc_0` | FASTA indexing |
 | Snakemake | 7.32.4 | conda ([`env/snakemake_7.32.4.yaml`](env/snakemake_7.32.4.yaml)) | workflow engine |
 
-See [containers/apt/README.md](containers/apt/README.md#versions) for how to build the container, including pinning the manuscript's APT 2.10.0.
+See [containers/apt/README.md](containers/apt/README.md#versions) for how to build the container. To reproduce the manuscript's results exactly, use release `v1.0.0` with APT 2.10.0.
 
 ### Reference data
 
@@ -126,8 +132,8 @@ Known caveats of the workflow's output are documented in [docs/limitations.md](d
 
 ## Test data
 
-The test dataset is four human induced pluripotent stem cell lines from [GEO series GSE224950](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE224950), run on the same Axiom UK Biobank array as our own data and deposited by the Powell lab at the Garvan Institute for [Neavin et al. 2023](https://pubmed.ncbi.nlm.nih.gov/37296104/).
-Two are female and two male, so the sex calls in the `.psam` are exercised.
+The test dataset is the twenty human induced pluripotent stem cell lines of [GEO series GSE224950](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE224950), run on the same Axiom UK Biobank array as our own data and deposited by the Powell lab at the Garvan Institute for [Neavin et al. 2023](https://pubmed.ncbi.nlm.nih.gov/37296104/).
+APT calls ten of them female and ten male, so the sex calls in the `.psam` are exercised.
 
 These `.CEL` files are not redistributed here.
 They are fetched from GEO and checked against recorded checksums by [`prep.sh`](prep.sh):
@@ -153,4 +159,3 @@ Standalone releases are tagged with a semantic version (e.g. `v1.0.0`) and archi
 ## License
 
 This repository is released under the [MIT License](LICENSE), with the exception of the third-party software noted above.
-

@@ -27,10 +27,30 @@ set-resources:
   make_vcf:
     mem: "12GB"
     runtime: 120
+  # The OTV recall reads the OffTargetVariant class alone: otv-caller took
+  # 39 s on 360 arrays.
   otv_caller:
-    threads: 20
+    threads: 1
     mem: "4GB"
-    runtime: 720
+    runtime: 30
+  ps_metrics_otv:
+    threads: 1
+    mem: "4GB"
+    runtime: 30
+  ps_classification_otv:
+    threads: 1
+    mem: "4GB"
+    runtime: 30
+  export_recalled:
+    threads: 1
+    mem: "4GB"
+    runtime: 30
+  # Copies the direct export with the recovered records added.
+  add_recalled_records:
+    disk_mb: 16384
+    threads: 1
+    mem: "4GB"
+    runtime: 60
   ps_metrics:
     threads: 10
     mem: "8GB"
@@ -39,15 +59,50 @@ set-resources:
     threads: 10
     mem: "8GB"
     runtime: 30
+  # Holds the calling step's confidences as one byte per genotype (about
+  # 300 MB on 360 arrays) and writes the export again with GQ. Timed on
+  # 40,000 made-up probe sets of 360 arrays, it takes about 5 min on one CPU
+  # for 836,000 probe sets.
+  add_call_quality:
+    disk_mb: 16384
+    threads: 1
+    mem: "4GB"
+    runtime: 60
   format_vcf:
+    disk_mb: 16384
     threads: 1
     mem: "8GB"
     runtime: 60
   liftover:
+    disk_mb: 16384
+    threads: 1
+    mem: "8GB"
+    runtime: 120
+  liftover_rejects:
+    disk_mb: 16384
     threads: 1
     mem: "8GB"
     runtime: 120
   remove_timestamps:
     threads: 1
     mem: "8GB"
+    runtime: 60
+  # The rules that keep the call evidence (rules/keep.smk) read and gzip one
+  # matrix at a time, a block at a time, on one CPU. Measured on the matrices
+  # of 360 arrays (gzip level 6): the calling step's calls and confidences in
+  # 82 s, and its models in 12 s. The Step 2 fit writes its signal summaries
+  # as text, gzipped like the other matrices; that copy was not timed on 360
+  # arrays. The table of the calls the OTV recall gives otherwise reads the
+  # calling step's calls. Memory stays below the 4 GB a CPU brings.
+  keep_apt_calls:
+    threads: 1
+    mem: "4GB"
+    runtime: 60
+  keep_apt_models:
+    threads: 1
+    mem: "4GB"
+    runtime: 60
+  collect_array_calls:
+    threads: 1
+    mem: "4GB"
     runtime: 60

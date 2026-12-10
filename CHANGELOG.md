@@ -91,6 +91,12 @@ CNA profiling. **To reproduce the published (manuscript) results, use `v1.0.0`.*
   for an array a gate removed. A plates table by the plate barcode of each CEL
   file (`qc/plates.genotyping.tsv`). The run record names the three QC
   summaries by their digests.
+- An HTML QC report (`workflow/rules/report.smk`) in the folder of the optional
+  key `outs.report`, default `report/` beside the VCFs: an overview with the QC
+  funnel, a per-array QC table with the plate table, variant counts per
+  chromosome, and a pairwise discordance matrix from `bcftools gtcheck`. The
+  `bcftools` statistics and the discordance read the autosomes alone. The
+  report is not part of the golden, since it records when it was rendered.
 
 ### Fixed
 

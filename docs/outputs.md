@@ -1,6 +1,6 @@
 # Outputs
 
-This page describes the files the workflow keeps under `qc/` in its results folder, beside the two VCFs, the PSAM and the id map, and the genotype quality the VCFs carry as `FORMAT/GQ`.
+This page describes the files the workflow keeps under `qc/` in its results folder, beside the two VCFs, the PSAM and the id map, the genotype quality the VCFs carry as `FORMAT/GQ`, and the HTML QC report.
 
 ## Tool reports
 
@@ -210,3 +210,18 @@ Each named unit of the selected array CDF has one row in `qc/probesets.genotypin
 Join a probe's outcome first on `probeset_id`. Each lifted ALT has its own row in `qc/probeset_alleles.genotyping.tsv.gz`, keyed by `probeset_id` and the one-based `alt_index`. The hg19 allele list and `hg19_allele_index` trace that ALT back to the source allele, including an original reference allele at index zero. A rejected probe has no allele row. The four tables are recorded in `qc/run.json`, and so are the QC front end's `qc/dqc_summary.csv`, `qc/call_rate_summary.csv` and `qc/plate_qc.csv`, each by its digest.
 
 The allele table also gives the vendor's A/B, REF/ALT and strand statements from the same annotation that the exporter opened. For forward-strand biallelic SNVs at matching autosomal positions, `vendor_hg19_pair_status` compares the ordered vendor REF/ALT with the hg19 export. It records absent statements and unsupported contexts separately. An allele discrepancy needs further evidence before any genotype correction.
+
+## QC report
+
+The workflow renders a static HTML report into the folder `outs.report` (default `report/` beside the VCFs), with its stylesheet and table script under `assets/`, so the folder opens offline. It has five pages: Overview (`index.html`), Sample QC, Variants, Relatedness, and Methods and glossary. The report states the time it was rendered, so two runs never write the same files.
+
+The report reads the three QC summaries, the PSAM, the sample sheet and both VCFs, and two tables that `bcftools` writes into `report_data/` beside the report folder:
+
+| File | Written by | What it holds |
+|---|---|---|
+| `report_data/bcftools_stats.txt` | `bcftools stats -s -` | Record counts, Ts/Tv and per-array genotype counts of the hg38 VCF's autosomes |
+| `report_data/gtcheck.txt` | `bcftools gtcheck` | For each pair of arrays, the discordance score over the autosomal sites where both have a genotype, and the number of those sites |
+
+Both commands read the autosomes alone. A male array's chrX and chrY genotypes outside the pseudoautosomal regions are haploid, as is every array's chrM genotype, and a female array's chrY genotypes are missing. Over every record, these would raise a female array's missing count by the chrY records and its discordance score against another female array by the chrX sites, which `gtcheck` compares only where both arrays are diploid. The per-chromosome table on the Variants page counts every record of each VCF.
+
+The Overview's funnel counts the arrays of the sample sheet, those that pass Dish QC, those that pass both Dish QC and the call rate, and those in the hg38 VCF. With `qc.exclude_failing_dqc` or `qc.exclude_failing_call_rate` false, an array under that threshold is genotyped, so the last count can exceed the one before it, and the Sample QC page marks the array FAIL. A dash on that page marks a gate the array did not reach, or a count for an array that is not in the VCF.

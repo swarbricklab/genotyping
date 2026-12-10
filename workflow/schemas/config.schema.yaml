@@ -87,6 +87,11 @@ properties:
       vcf_hg38: {type: string}
       psam: {type: string}
       id_map: {type: string}
+      report:
+        type: string
+        description: >-
+          Folder of the HTML QC report. The tables it reads are written to
+          report_data/ beside it. Default: report/ beside the VCFs.
       logs: {type: string}
     required: [vcf_hg19, vcf_hg38, psam, id_map, logs]
 required: [deps, containers, refs, outs]

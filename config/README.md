@@ -46,6 +46,7 @@ Keys with a default, which a config file may leave out:
 
 | Key | Default | Meaning |
 |-----|---------|---------|
+| `outs.report` | `report/` beside the VCFs | The folder of the HTML QC report. The workflow writes the tables the report reads into `report_data/` beside it (see [QC report](../docs/outputs.md#qc-report)) |
 | `qc.otv_recall` | `true` | Call the OffTargetVariant class again with `otv-caller` and add the probe sets a second classification recommends to the VCFs, flagged `OTV_RECALLED` (see [Off-target variant recall](../docs/outputs.md#off-target-variant-recall)). With `false`, the VCFs hold the recommended probe sets alone |
 | `qc.keep_summaries_and_models` | `true` | Keep the signal summaries and cluster models of the calling step and of the OTV recall under `qc/` (see [Call evidence](../docs/outputs.md#call-evidence)). With `false`, only their calls and confidences are kept |
 | `refs.apt.discrepancies` | unset | A TSV of alleles that a screen made outside this workflow flagged, with the columns `probeset_id`, `chrom`, `pos`, `ref` and `alt` on GRCh38. `qc/probeset_alleles.genotyping.tsv.gz` marks each matching row `flagged` in its `independent_discrepancy` column; without the key the column is empty. No genotype is changed. |

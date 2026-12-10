@@ -333,8 +333,15 @@ rule make_vcf:
     container:
         apt_container
     shell:
+        # apt-format-result reads the genotype bin one probe set at a time, which is
+        # slow from Lustre, so it reads a job-local copy. The copy is passed relative
+        # to the batch folder, which the VCF header names; with an absolute path the
+        # export writes nothing.
         """
-        data_dir=$(realpath --relative-to {input.batch:q} {input.data_dir})
+        local_dir=$(mktemp -d)
+        trap 'rm -rf "$local_dir"' EXIT
+        cp -r {input.data_dir}/. "$local_dir"
+        data_dir=$(realpath --relative-to {input.batch:q} "$local_dir")
         apt-format-result --batch-folder {input.batch:q} \
             --batch-folder-data-dir $data_dir \
             --snp-list-file {input.probe_list:q} \

@@ -55,7 +55,7 @@ def basename(p):
 
 
 def parse_bcftools_stats(path):
-    """Return (summary dict from SN lines, per-sample DataFrame from PSC lines)."""
+    """Return (summary dict from SN and TSTV lines, per-sample DataFrame from PSC lines)."""
     sn, psc = {}, []
     try:
         text = Path(path).read_text().splitlines()
@@ -66,6 +66,9 @@ def parse_bcftools_stats(path):
         if line.startswith("SN\t"):
             _, _, key, val = line.split("\t")[:4]
             sn[key.rstrip(":").strip()] = val.strip()
+        elif line.startswith("TSTV\t"):
+            # TSTV id ts tv ts/tv ...: bcftools writes the ratio here, not on an SN line
+            sn["ts/tv"] = line.split("\t")[4]
         elif line.startswith("PSC\t"):
             f = line.split("\t")
             # PSC id sample nRefHom nNonRefHom nHets nTs nTv nIndels avgDepth nSingletons nHapRef nHapAlt nMissing

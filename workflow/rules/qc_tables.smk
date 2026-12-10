@@ -47,6 +47,8 @@ rule collect_probesets:
         table=qc_dir / "probesets.genotyping.tsv.gz",
     log:
         logs / "collect_probesets.log",
+    group:
+        "probe_tables"
     resources:
         mem_mb=8192,
     script:

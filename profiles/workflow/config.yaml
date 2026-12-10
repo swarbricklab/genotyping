@@ -15,6 +15,11 @@ retries: 0
 # Only rules that run on the cluster are listed here. The rules named in the
 # 'localrules' directive in workflow/Snakefile run in the Snakemake process and
 # do not take a resource allocation.
+# Rules that share a group label in the rule files run as one cluster job. Each
+# cluster job adds 2 to 4 min beyond its own work, more than most of them take:
+# its wait in the queue, and up to 2 min before the shared profile's status
+# check, which asks PBS about a job at most once every 2 min, sees it end.
+# Snakemake stops unless every member of a group asks the same mem.
 set-resources:
   prepare_hg19:
     threads: 1
@@ -49,7 +54,7 @@ set-resources:
   add_recalled_records:
     disk_mb: 16384
     threads: 1
-    mem: "4GB"
+    mem: "8GB"
     runtime: 60
   ps_metrics:
     threads: 10
@@ -66,7 +71,7 @@ set-resources:
   add_call_quality:
     disk_mb: 16384
     threads: 1
-    mem: "4GB"
+    mem: "8GB"
     runtime: 60
   format_vcf:
     disk_mb: 16384
@@ -81,12 +86,17 @@ set-resources:
   liftover_rejects:
     disk_mb: 16384
     threads: 1
-    mem: "8GB"
+    mem: "8192MB"
     runtime: 120
   remove_timestamps:
     threads: 1
     mem: "8GB"
     runtime: 60
+  # Under a minute on 360 arrays. Its rule asks 8192 MB, as liftover_rejects in
+  # its group does.
+  collect_probesets:
+    mem: "8192MB"
+    runtime: 10
   # The rules that keep the call evidence (rules/keep.smk) read and gzip one
   # matrix at a time, a block at a time, on one CPU. Measured on the matrices
   # of 360 arrays (gzip level 6): the calling step's calls and confidences in

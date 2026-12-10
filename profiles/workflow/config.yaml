@@ -25,7 +25,17 @@ set-resources:
     threads: 1
     mem: "4GB"
     runtime: 30
+  # dqc, call_rate_qc and apt are single-threaded. On 360 arrays apt took 31.6
+  # min on Sapphire Rapids nodes (queue normalsr, 2 CPUs, 8 GB) against 39.2 min
+  # here, with the same matrices. To run them there, uncomment the lines below
+  # and set retries: 1 above, as a normalsr job has failed once at container
+  # start.
+  # dqc:
+  #   queue: "normalsr"
+  # call_rate_qc:
+  #   queue: "normalsr"
   apt:
+    # queue: "normalsr"
     threads: 10
     mem: "32GB"
     runtime: 120

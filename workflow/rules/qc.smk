@@ -201,7 +201,8 @@ rule plate_qc:
     for high-quality plates; a passing plate under it is one to review).
     Advisory by default -- plates that fail are flagged in plate_qc.csv but
     their samples are kept, unless qc.exclude_failing_plates is set. The final
-    CEL list this writes is what the genotyping rule (apt) runs on.
+    CEL list this writes is what the genotyping rule (apt) runs on when the
+    call-rate or plate gate excludes failing samples.
     """
     input:
         dqc_summary=rules.filter_dqc.output.summary,

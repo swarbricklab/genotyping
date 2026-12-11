@@ -73,6 +73,8 @@ rule ps_metrics:
     log:
         ps=logs / "ps_metrics/ps_metrics.log",
         console=logs / "ps_metrics/console.log",
+    group:
+        "snpolisher"
     container:
         apt_container
     shell:
@@ -113,6 +115,8 @@ rule ps_classification:
     log:
         ps=logs / "ps_classification/ps_classification.log",
         console=logs / "ps_classification/console.log",
+    group:
+        "snpolisher"
     container:
         apt_container
     params:
@@ -164,6 +168,8 @@ rule otv_caller:
     log:
         otv=logs / "otv_caller/otv_caller.log",
         console=logs / "otv_caller/console.log",
+    group:
+        "otv_recall"
     container:
         apt_container
     shell:
@@ -204,6 +210,8 @@ rule ps_metrics_otv:
     log:
         ps=logs / "otv_metrics/ps_metrics.log",
         console=logs / "otv_metrics/console.log",
+    group:
+        "otv_recall"
     container:
         apt_container
     shell:
@@ -240,6 +248,8 @@ rule ps_classification_otv:
     log:
         ps=logs / "otv_classification/ps_classification.log",
         console=logs / "otv_classification/console.log",
+    group:
+        "otv_recall"
     container:
         apt_container
     shell:
@@ -274,6 +284,8 @@ rule export_recalled:
     log:
         apt=logs / "otv_export/apt_format_result.log",
         console=logs / "otv_export/console.log",
+    group:
+        "otv_recall"
     container:
         apt_container
     shell:

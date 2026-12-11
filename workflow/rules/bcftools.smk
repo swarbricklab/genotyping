@@ -15,6 +15,8 @@ rule add_recalled_records:
         vcf_file=temp(out_dir / "otv_export/combined.b37.vcf"),
     log:
         logs / "add_recalled_records.log",
+    group:
+        "vcf_writing"
     container:
         "docker://quay.io/biocontainers/bcftools:1.21--h8b25389_0"
     shell:
@@ -58,6 +60,8 @@ rule add_call_quality:
         vcf_file=temp(out_dir / "call_quality/combined.b37.vcf"),
     log:
         logs / "add_call_quality.log",
+    group:
+        "vcf_writing"
     script:
         "../scripts/call_quality.py"
 
@@ -86,6 +90,8 @@ rule format_vcf:
         x_counts=qc_dir / "apt/x_nonpar_calls.raw.tsv",
     log:
         logs / "format_vcf.log",
+    group:
+        "vcf_writing"
     container:
         "docker://quay.io/biocontainers/bcftools:1.21--h8b25389_0"
     shell:
@@ -132,6 +138,8 @@ rule liftover:
         vcf_hg38=temp(out_dir / "liftover/combined.hg38.vcf"),
     log:
         logs / "liftover.log",
+    group:
+        "vcf_writing"
     container:
         "docker://yangyxt/bcftools_liftover:1.18"
     shell:
@@ -172,6 +180,8 @@ rule liftover_rejects:
         reject=qc_dir / "liftover/reject.vcf.gz",
     log:
         logs / "liftover_rejects.log",
+    group:
+        "probe_tables"
     container:
         "docker://yangyxt/bcftools_liftover:1.18"
     shell:
@@ -203,6 +213,8 @@ rule remove_timestamps:
         vcf_hg38=vcf_hg38,
     log:
         logs / "remove_timestamps.log",
+    group:
+        "vcf_writing"
     container:
         "docker://quay.io/biocontainers/bcftools:1.21--h8b25389_0"
     shell:

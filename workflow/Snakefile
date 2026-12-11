@@ -127,7 +127,6 @@ localrules:
     keep_unknown_position_records,
     keep_ps_metrics,
     keep_ps_classification,
-    keep_otv_recall,
     keep_otv_models,
     report,
 

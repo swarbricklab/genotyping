@@ -191,6 +191,9 @@ rule keep_otv_recall:
         metrics=qc_dir / "otv_recall/metrics.txt.gz",
         performance=qc_dir / "otv_recall/Ps.performance.txt.gz",
         recommended=qc_dir / "otv_recall/Recommended.ps",
+    # Runs in the VCF-writing job, as add_call_quality there reads what it keeps.
+    group:
+        "vcf_writing"
     run:
         otv_dir, class_dir = Path(input.otv_dir), Path(input.class_dir)
         for name in ("OTV.keep.ps", "OTV.remove.ps"):

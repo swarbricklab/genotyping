@@ -43,26 +43,32 @@ set-resources:
     # Job-local disk for its copy of the genotype bin, about 17.5 MB per array
     # (6.4 GB on 360 arrays): 16 GB holds about 900 arrays. Raise it for more.
     disk_mb: 16384
-    mem: "12GB"
+    # It peaked at 0.86 GB on 360 arrays; 8GB matches the other members of its
+    # group.
+    mem: "8GB"
     runtime: 120
   # The OTV recall reads the OffTargetVariant class alone: otv-caller took
   # 39 s on 360 arrays.
   otv_caller:
     threads: 1
-    mem: "4GB"
+    mem: "8GB"
     runtime: 30
   ps_metrics_otv:
     threads: 1
-    mem: "4GB"
+    mem: "8GB"
     runtime: 30
   ps_classification_otv:
     threads: 1
-    mem: "4GB"
+    mem: "8GB"
     runtime: 30
   export_recalled:
     threads: 1
-    mem: "4GB"
+    mem: "8GB"
     runtime: 30
+  keep_otv_recall:
+    threads: 1
+    mem: "8GB"
+    runtime: 10
   # Copies the direct export with the recovered records added.
   add_recalled_records:
     disk_mb: 16384

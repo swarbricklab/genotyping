@@ -30,6 +30,9 @@ set-resources:
     mem: "32GB"
     runtime: 120
   make_vcf:
+    # Job-local disk for its copy of the genotype bin, about 17.5 MB per array
+    # (6.4 GB on 360 arrays): 16 GB holds about 900 arrays. Raise it for more.
+    disk_mb: 16384
     mem: "12GB"
     runtime: 120
   # The OTV recall reads the OffTargetVariant class alone: otv-caller took

@@ -66,6 +66,24 @@ rule add_call_quality:
         "../scripts/call_quality.py"
 
 
+rule flag_multiallelic_sites:
+    """
+    Sets aside the records whose probe set names no reference allele, and flags the records at multi-allelic sites.
+    """
+    input:
+        vcf=rules.add_call_quality.output.vcf_file,
+        annotation=config["refs"]["apt"]["annotation"],
+    output:
+        vcf_file=temp(out_dir / "multiallelic/combined.b37.vcf"),
+        no_reference=qc_dir / "apt/no_reference_allele.vcf",
+    log:
+        logs / "flag_multiallelic_sites.log",
+    group:
+        "vcf_writing"
+    script:
+        "../scripts/multiallelic_sites.py"
+
+
 # Replace CEL file names by sample names
 rule format_vcf:
     """
@@ -73,7 +91,7 @@ rule format_vcf:
 
     """
     input:
-        vcf=rules.add_call_quality.output.vcf_file,
+        vcf=rules.flag_multiallelic_sites.output.vcf_file,
         donors=rules.map_donors.output.mapping,
         # The kept report outlives this rule's temporary inputs, so its time is
         # left out of the comparison: a kept copy newer than the delivered VCFs

@@ -32,6 +32,9 @@ CNA profiling. **To reproduce the published (manuscript) results, use `v1.0.0`.*
   `otv-caller`, classifies the recalled calls, and adds the probe sets that
   classification recommends to both VCFs with their recalled calls, flagged
   `OTV_RECALLED`. `qc.otv_recall: false` gives the VCFs without them.
+- **Default calls, by the probe sets with no reference allele.** Neither VCF
+  holds the probe sets whose two alleles both differ from the reference base
+  (REF `N` before). Their records are in `qc/apt/no_reference_allele.vcf`.
 - **Default calls, on chrX, chrY and chrMT.** Each array's calls are written
   at the number of copies it carries, by the sex APT calls: one allele on chrX
   and chrY outside the pseudoautosomal regions for an array called male, and on
@@ -44,6 +47,8 @@ CNA profiling. **To reproduce the published (manuscript) results, use `v1.0.0`.*
 
 ### Added
 
+- INFO flag `MULTIALLELIC` on the records of both VCFs at positions where the
+  array tests more than one alternate allele.
 - Sample-QC front-end (`workflow/rules/qc.smk`): Dish QC → call-rate QC →
   plate QC (advisory by default), with thresholds in an optional `qc:` block.
   Per-sample summaries are written to `<results>/qc/`. A plate passes on the

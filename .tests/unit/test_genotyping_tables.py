@@ -127,14 +127,14 @@ def test_probe_fates(tmp_path, hw_name):
         otv_performance=tmp_path / "otv_performance.gz",
     )
     # r and s are OTV candidates; the recall recovers r alone.
-    names = ["p", "q", "ctrl", "missing", "r", "s"]
+    names = ["p", "q", "ctrl", "missing", "r", "s", "n"]
     inputs.cdf.write_bytes(
         struct.pack("<IIHHIII", 67, 3, 1, 1, len(names), 0, 0)
         + b"".join(n.encode().ljust(64, b"\0") for n in names)
     )
     for stage, members in {
-        "attempted": ["p", "q", "ctrl", "r", "s"],
-        "recommended": names[:3],
+        "attempted": ["p", "q", "ctrl", "r", "s", "n"],
+        "recommended": ["p", "q", "ctrl", "n"],
         "otv_candidate": ["r", "s"],
         "otv_recovered": ["r"],
     }.items():
@@ -145,7 +145,7 @@ def test_probe_fates(tmp_path, hw_name):
         writer = csv.writer(source, delimiter="\t")
         header = [hw_name if k == "H.W.statistic" else k for k in METRICS.values()]
         writer.writerow(["probeset_id", *header])
-        for n in ["p", "q", "ctrl", "r", "s"]:
+        for n in ["p", "q", "ctrl", "r", "s", "n"]:
             writer.writerow([n, *["1"] * len(METRICS)])
     with gzip.open(inputs.otv_performance, "wt") as source:
         writer = csv.writer(source, delimiter="\t")
@@ -154,6 +154,7 @@ def test_probe_fates(tmp_path, hw_name):
         writer.writerow(["s", *["1"] * (len(METRICS) - 2), "Other", "1"])
     for stage, members in {
         "unknown_position": ["ctrl"],
+        "no_reference_allele": ["n"],
         "exported_hg19": ["p", "q", "r"],
         "lifted_hg38": ["p", "r"],
         "lift_rejected": ["q"],
@@ -173,6 +174,7 @@ def test_probe_fates(tmp_path, hw_name):
         "absent_from_calls",
         "lifted",
         "not_recommended",
+        "no_reference_allele",
     ]
     assert rows["q"]["reject_reason"] == "" and rows["missing"]["attempted"] == "false"
     assert rows["p"]["hwe_statistic"] == "1"

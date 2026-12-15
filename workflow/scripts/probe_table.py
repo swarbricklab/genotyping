@@ -29,6 +29,7 @@ STAGES = (
     "otv_candidate",
     "otv_recovered",
     "unknown_position",
+    "no_reference_allele",
     "exported_hg19",
     "lifted_hg38",
     "lift_rejected",
@@ -130,11 +131,12 @@ def collect(inputs, output, log):
     ):
         raise ValueError("Inconsistent OTV lists")
     flags["exported"] = flags["recommended"] | flags["otv_recovered"]
-    for base, first, second in [
-        ("exported", "unknown_position", "exported_hg19"),
+    # Each probe set of a stage must be in exactly one of the sets after it.
+    for base, *parts in [
+        ("exported", "unknown_position", "no_reference_allele", "exported_hg19"),
         ("exported_hg19", "lifted_hg38", "lift_rejected"),
     ]:
-        if flags[first] & flags[second] or flags[first] | flags[second] != flags[base]:
+        if sorted(p for k in parts for p in flags[k]) != sorted(flags[base]):
             raise ValueError("Unreconciled probes at " + base)
     reasons = {
         probe: rec[5] if rec[5] not in {"PASS", "."} else ""
@@ -158,6 +160,8 @@ def collect(inputs, output, log):
                 outcome = "lift_rejected"
             elif probe in flags["unknown_position"]:
                 outcome = "unknown_position"
+            elif probe in flags["no_reference_allele"]:
+                outcome = "no_reference_allele"
             elif probe in metadata:
                 outcome = "not_recommended"
             elif probe in flags["attempted"]:

@@ -40,6 +40,7 @@ rule collect_probesets:
         otv_recovered=rules.keep_otv_recall.output.recommended if otv_recall else [],
         otv_performance=(rules.keep_otv_recall.output.performance if otv_recall else []),
         unknown_position=rules.keep_unknown_position_records.output.records,
+        no_reference_allele=rules.flag_multiallelic_sites.output.no_reference,
         exported_hg19=vcf_hg19,
         lifted_hg38=vcf_hg38,
         lift_rejected=rules.liftover_rejects.output.reject,

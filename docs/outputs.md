@@ -17,10 +17,11 @@ The probe set lists stay plain text (a `probeset_id` header, then one id per lin
 | `qc/dish/apt2-genotype.report.txt` | `apt-geno-qc-axiom` | One row per submitted array: its Dish QC value (`axiom_dishqc_DQC`), the plate barcode and well. Less APT's time line (below) |
 | `qc/step1/AxiomGT1.report.txt` | `apt-genotype-axiom`, Step 1 | One row per array that passes Dish QC, or per submitted array with `qc.exclude_failing_dqc: false`: the call rate of the Step 1 pass, which the call-rate gate tests, and the plate barcode and well. Less APT's time line (below) |
 | `qc/apt/unknown_position.vcf` | `apt-format-result` | The header of the VCF it writes, less its `##fileDate=` line, and its records for probe sets that have no position in the annotation (`CHROM` 2147483648, `POS` 0 and the flag `UNKNOWNPOSITION`, which APT 2.10.0 spells `UKNOWNPOSITION`). The workflow drops these records from both VCFs. The file is not a valid VCF |
+| `qc/apt/no_reference_allele.vcf` | `apt-format-result` | The records of the probe sets that name no reference allele, with the header and `GQ`, which are in neither VCF (see [Multi-allelic sites](#multi-allelic-sites)). Its columns are named by CEL file |
 | `qc/snpolisher/metrics.txt.gz` | `ps-metrics` | One row per probe set: call rate (`CR`), cluster separation (`FLD`, `HomFLD`, `HetSO`, `HomRO`), genotype counts and Hardy-Weinberg statistics. Less APT's time line (below) |
 | `qc/snpolisher/Ps.performance.txt.gz` | `ps-classification` | The same metrics with each probe set's class (`ConversionType`), whether it is the best probe set of its SNP (`BestProbeset`) and whether it is recommended (`BestandRecommended`). Less APT's time line (below) |
 | `qc/snpolisher/<class>.ps` | `ps-classification` | For each class, the probe sets of that class that are their SNP's best probe set: `PolyHighResolution`, `NoMinorHom`, `MonoHighResolution`, `Hemizygous`, `OffTargetVariant` (`OTV` in `ConversionType`), `CallRateBelowThreshold` and `Other` |
-| `qc/snpolisher/Recommended.ps` | `ps-classification` | The probe sets of the recommended classes (`PolyHighResolution`, `NoMinorHom`, `MonoHighResolution` and `Hemizygous`), which `apt-format-result` writes to the VCF, one record each |
+| `qc/snpolisher/Recommended.ps` | `ps-classification` | The probe sets of the recommended classes (`PolyHighResolution`, `NoMinorHom`, `MonoHighResolution` and `Hemizygous`), which `apt-format-result` writes to the VCF, one record each. The two files above in `qc/apt/` hold the ones the workflow then leaves out |
 | `qc/otv_recall/OTV.keep.ps`, `OTV.remove.ps` | `otv-caller` | With `qc.otv_recall` (the default): the probe sets of `OffTargetVariant.ps` it calls again and writes calls for, and those it does not |
 | `qc/otv_recall/metrics.txt.gz`, `Ps.performance.txt.gz` | `ps-metrics`, `ps-classification` | The metrics and classes of the recalled probe sets, as above. Less APT's time line |
 | `qc/otv_recall/Recommended.ps` | `ps-classification` | The recalled probe sets it recommends: the recovered probe sets, which the VCFs carry with the flag `OTV_RECALLED` (see [Off-target variant recall](#off-target-variant-recall)) |
@@ -171,6 +172,23 @@ To set them missing, run `bcftools +setGT <vcf> -- -t q -n . -i 'FMT/GQ<20'`.
 
 `GQ` ranks the calls of a probe set whose clusters are apart. It does not find a probe set that puts every array in one cluster, because such a call is made with full confidence: at a `GQ` of 50, 92 per cent of the blood arrays' disagreements came from `MonoHighResolution` probe sets, which made 1.2 per cent of those calls. The class of each probe set is in `qc/snpolisher/Ps.performance.txt.gz`.
 
+## Multi-allelic sites
+
+At 615 disease positions, in genes such as *BRCA1*, *BRCA2* and *TP53*, the array tests every pair of the four bases, each with its own probe set, so that the signals together can count each base ([UK Biobank array analysis note](https://biobank.ctsu.ox.ac.uk/crystal/ukb/docs/ukbiobankarray_analysis_note.pdf)).
+Other positions have probe sets for two alternate alleles.
+The genotype caller reads each probe set on its own, as a SNP with two alleles.
+
+**Probe sets that name no reference allele are left out of both VCFs.**
+Where the reference is G, the A/T probe set has nothing to match in a G/G array, and the caller writes A/A.
+The vendor's note asks users to exclude such calls from routine analysis, and UK Biobank set them to missing in its release ([genotyping QC](https://biobank.ctsu.ox.ac.uk/crystal/ukb/docs/genotyping_qc.pdf)).
+Their records are kept in `qc/apt/no_reference_allele.vcf` and their signals in `qc/apt/AxiomGT1.summary.txt.gz`, and `no_reference_allele` marks them in `qc/probesets.genotyping.tsv.gz`.
+A few of them are common SNPs whose two alleles the vendor lists for the opposite strand.
+
+**The other records at these positions carry the INFO flag `MULTIALLELIC`.**
+Each names the reference and one alternate allele, so an array that carries another alternate allele is not called correctly there.
+The flag is set from the vendor's annotation wherever it tests more than one alternate allele, whether or not the other probe sets are in the VCFs.
+To leave the sites out, use `bcftools view -e 'INFO/MULTIALLELIC=1'`.
+
 ## Sex chromosomes and mitochondrial calls
 
 The VCFs write chrX, chrY and mitochondrial calls at the number of copies an array carries, by the sex APT calls from its intensities (`computed_gender` in `qc/apt/AxiomGT1.report.txt`):
@@ -205,7 +223,7 @@ The table also holds each array's Dish QC value and Step 1 call rate, read from 
 
 `qc/plates.genotyping.tsv` has one row per plate barcode in those reports: the arrays submitted on the plate, those with both values, those passing both gates and their share of the submitted arrays, and the mean Step 1 call rate of the passing arrays. It groups by the barcode each CEL file carries, where `qc/plate_qc.csv` groups by the sample sheet's optional `plate` column and decides whether a plate passes. An array with no plate barcode has no plate row.
 
-Each named unit of the selected array CDF has one row in `qc/probesets.genotyping.tsv.gz`, including units absent from the native calls. The collector log counts the CDF's separately indexed, unnamed QC units. The table records the classification, recommendation, OTV recall, export to hg19 and outcome of liftover for each probe. The delivered genotypes come from the calling batch, but for the recovered probe sets (`otv_recovered`), whose genotypes come from the recall.
+Each named unit of the selected array CDF has one row in `qc/probesets.genotyping.tsv.gz`, including units absent from the native calls. The collector log counts the CDF's separately indexed, unnamed QC units. The table records the classification, recommendation, OTV recall, whether the probe set names the reference allele, export to hg19 and outcome of liftover for each probe. The delivered genotypes come from the calling batch, but for the recovered probe sets (`otv_recovered`), whose genotypes come from the recall.
 
 Join a probe's outcome first on `probeset_id`. Each lifted ALT has its own row in `qc/probeset_alleles.genotyping.tsv.gz`, keyed by `probeset_id` and the one-based `alt_index`. The hg19 allele list and `hg19_allele_index` trace that ALT back to the source allele, including an original reference allele at index zero. A rejected probe has no allele row. The four tables are recorded in `qc/run.json`, and so are the QC front end's `qc/dqc_summary.csv`, `qc/call_rate_summary.csv` and `qc/plate_qc.csv`, each by its digest.
 

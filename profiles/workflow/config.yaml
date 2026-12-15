@@ -91,6 +91,11 @@ set-resources:
     threads: 1
     mem: "8GB"
     runtime: 60
+  flag_multiallelic_sites:
+    disk_mb: 16384
+    threads: 1
+    mem: "8GB"
+    runtime: 30
   format_vcf:
     disk_mb: 16384
     threads: 1

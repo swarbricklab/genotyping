@@ -9,7 +9,8 @@ verbose: False
 keep-going: True
 rerun-incomplete: True
 latency-wait: 30
-retries: 0
+# One retry, for a job that fails at container start or lands on a slow node.
+retries: 1
 
 # Resource settings per rule
 # Only rules that run on the cluster are listed here. The rules named in the
@@ -25,7 +26,15 @@ set-resources:
     threads: 1
     mem: "4GB"
     runtime: 30
+  # dqc, call_rate_qc and apt run on the normalsr queue (Sapphire Rapids nodes).
+  # On 360 arrays apt took 27.9 min there against 38.1 on normal, with the same
+  # calls. To go back, change "normalsr" to "normal" on the three lines below.
+  dqc:
+    queue: "normalsr"
+  call_rate_qc:
+    queue: "normalsr"
   apt:
+    queue: "normalsr"
     threads: 10
     mem: "32GB"
     runtime: 120

@@ -169,7 +169,7 @@ rule otv_caller:
         otv=logs / "otv_caller/otv_caller.log",
         console=logs / "otv_caller/console.log",
     group:
-        "otv_recall"
+        "vcf_writing"
     container:
         apt_container
     shell:
@@ -211,7 +211,7 @@ rule ps_metrics_otv:
         ps=logs / "otv_metrics/ps_metrics.log",
         console=logs / "otv_metrics/console.log",
     group:
-        "otv_recall"
+        "vcf_writing"
     container:
         apt_container
     shell:
@@ -249,7 +249,7 @@ rule ps_classification_otv:
         ps=logs / "otv_classification/ps_classification.log",
         console=logs / "otv_classification/console.log",
     group:
-        "otv_recall"
+        "vcf_writing"
     container:
         apt_container
     shell:
@@ -285,7 +285,7 @@ rule export_recalled:
         apt=logs / "otv_export/apt_format_result.log",
         console=logs / "otv_export/console.log",
     group:
-        "otv_recall"
+        "vcf_writing"
     container:
         apt_container
     shell:
@@ -330,6 +330,8 @@ rule make_vcf:
     log:
         apt=logs / "make_vcf/apt_format_result.log",
         console=logs / "make_vcf/console.log",
+    group:
+        "vcf_writing"
     container:
         apt_container
     shell:
